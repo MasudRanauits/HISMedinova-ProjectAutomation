@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Registration — card, dashboard filters, card print — test cases</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.55 "Segoe UI", system-ui, sans-serif; color: #101828; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 10px; }
+  h2 { font-size: 14pt; margin: 26px 0 10px; padding-bottom: 5px; border-bottom: 2px solid #101828;
+       break-after: avoid; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; break-after: avoid; page-break-after: avoid; }
+  h4 { font-size: 9.5pt; margin: 10px 0 3px; text-transform: uppercase; letter-spacing: .05em; color: #475467; }
+  p { margin: 0 0 8px; }
+  a { color: #175cd3; text-decoration: none; }
+  code { font-family: Consolas, monospace; font-size: .9em; background: #f2f4f7; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 9pt; line-height: 1.45; background: #f9fafb;
+        border: 1px solid #eaecf0; border-left: 3px solid #475467; border-radius: 4px;
+        padding: 9px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+        break-inside: avoid; page-break-inside: avoid; margin: 0 0 10px; }
+  blockquote { margin: 0 0 10px; padding: 8px 12px; background: #fef3f2; border-left: 3px solid #b42318;
+               color: #101828; font-size: 10pt; break-inside: avoid; }
+  .id { font-family: Consolas, monospace; background: #101828; color: #fff; padding: 1px 7px;
+        border-radius: 3px; font-size: 10pt; margin-right: 8px; }
+  .sev { color: #fff; font-size: 8.5pt; padding: 2px 8px; border-radius: 10px;
+         text-transform: uppercase; letter-spacing: .04em; }
+  table { border-collapse: collapse; width: 100%; font-size: 10pt; margin: 0 0 12px;
+          break-inside: avoid; page-break-inside: avoid; }
+  th { text-align: left; border-bottom: 1.5px solid #101828; padding: 5px 6px; font-size: 9.5pt;
+       text-transform: uppercase; letter-spacing: .04em; color: #475467; }
+  td { border-top: 1px solid #eaecf0; padding: 5px 6px; vertical-align: top; }
+  table.pairs td:first-child { width: 120px; color: #475467; }
+  ul, ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin-bottom: 5px; }
+  hr { border: 0; border-top: 1px solid #eaecf0; margin: 20px 0; }
+  figure { margin: 0 0 12px; break-inside: avoid; page-break-inside: avoid; }
+  img { max-width: 100%; max-height: 105mm; border: 1px solid #d0d5dd; border-radius: 4px;
+        display: block; }
+  figcaption { font-size: 9pt; color: #475467; margin-top: 4px; }
+  .missing { font-size: 9.5pt; color: #b54708; background: #fffaeb; border: 1px dashed #fec84b;
+             border-radius: 4px; padding: 8px 10px; }
+</style></head>
+<body>
+<h1>Registration — card, dashboard filters, card print — test cases</h1>
+<blockquote>Change requests <strong>8</strong>, <strong>11</strong> and <strong>15</strong>. Screens: Registration (<code>/hospital/patients/new</code>), the registration card print, and the registration dashboard.</blockquote>
+<p>The suite registers a patient every run (<a href="../tests/patients/new-registration.spec.ts">new-registration.spec.ts</a>, project <code>1-register</code>) and the form&#39;s quirks are already written down — the date of birth is typed <strong>first</strong> because committing it blanks the identity row above it, and the row is read back and repaired afterwards (see <a href="../pages/PatientRegistrationPage.ts">PatientRegistrationPage.ts</a> and the README&#39;s <em>App quirks</em>). The date of birth is therefore the field this module already knows is fragile, and CR-8 lands squarely on it.</p>
+<p>The reference patient is <code>test-data/patients.json</code>: <strong>Masud Rana</strong>, born <code>14-05-1990</code>, mobile <code>01784066929</code>.</p>
+<p><strong>Accounts</strong> — <code>Taj02</code> (Receptionist (Entry Counter)), <code>Zakir02</code> (In-Charge (Reception)), <code>Admin02</code> (Administrator).</p>
+<hr>
+<h2>CR-8 — The registration card must print the date of birth as dd/mm/yyyy</h2>
+<h3>REG-01 — The card prints the DOB as dd/mm/yyyy</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Registration → print registration card</td></tr><tr><td><strong>Role</strong></td><td>Receptionist (Entry Counter) (<code>Taj02</code>)</td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr><tr><td><strong>Automation</strong></td><td>Extends <code>new-registration.spec.ts</code>; the printed blob is already capturable via <code>utils/printing.ts</code></td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — a patient registered with date of birth 14 May 1990.</p>
+<p><strong>Steps</strong></p>
+<ol><li>Register the patient and print the registration card.</li><li>Read the DOB on the card.</li></ol>
+<p><strong>Expected</strong> — <code>14/05/1990</code>. Slashes, day first, four-digit year. Not <code>14-05-1990</code>, not <code>5/14/1990</code>, not <code>1990-05-14</code>.</p>
+<h3>REG-02 — Single-digit days and months are zero-padded</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Boundary</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — register patients born 1 Feb 1990, 9 Sep 2001 and 31 Dec 1999, and print each card.</p>
+<p><strong>Expected</strong> — <code>01/02/1990</code>, <code>09/09/2001</code>, <code>31/12/1999</code>. Always eight digits and two slashes, so the column stays aligned down a stack of cards.</p>
+<h3>REG-03 — A day-first date is not re-read as month-first</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Type</strong></td><td>Boundary — the one that silently prints a wrong date</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — register a patient born <strong>05 November 1985</strong> (a date whose day and month are both valid as either) and print the card.</p>
+<p><strong>Expected</strong> — <code>05/11/1985</code>. A card reading <code>11/05/1985</code> means the value is being formatted through a month-first culture, and that is a wrong date on a document the patient keeps.</p>
+<h3>REG-04 — A patient registered by age only</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Boundary</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — a patient entered with age (years/months/days) and no date of birth, which the form allows.</p>
+<p><strong>Expected</strong> — the card prints the agreed fallback: the derived date in the same dd/mm/yyyy shape, or the age, or a blank. Decide which, record it here, and never print <code>01/01/0001</code>.</p>
+<h3>REG-05 — The DOB on the card matches the DOB on the screen and in the record</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — compare the DOB on the registration form after save, on the registration dashboard row, and on the printed card.</p>
+<p><strong>Expected</strong> — the same day, month and year in all three. The format may differ between screen and card if that is the decision, but the <strong>date</strong> may not.</p>
+<h3>REG-06 — The format holds on a reprint and on a card printed later</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — reprinting the card today, and printing it again from the dashboard tomorrow, both give <code>dd/mm/yyyy</code>.</p>
+<hr>
+<h2>CR-11 — The registration dashboard&#39;s filters are misbehaving</h2>
+<p><strong>What was asked</strong> — &quot;date, UHID, mobile number&quot; filters all have issues. Each gets its own cases; each failure becomes its own defect.</p>
+<h3>REG-07 — The date range filter returns only in-range registrations</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Registration dashboard</td></tr><tr><td><strong>Role</strong></td><td>Receptionist (Entry Counter) (<code>Taj02</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Changed — defect</td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — registrations known to exist on three consecutive days.</p>
+<p><strong>Steps</strong> — filter from day 1 to day 2 and read the rows.</p>
+<p><strong>Expected</strong></p>
+<ul><li>Day 1 and day 2 rows are listed, day 3 rows are not.</li><li>Both ends are <strong>inclusive</strong>: a patient registered at 00:05 on day 1 and one at 23:55 on day 2 are both in. Boundary exclusion by time-of-day is the classic failure here.</li><li>The row count matches the count the screen reports.</li></ul>
+<h3>REG-08 — A single-day filter works</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — set From = To = today.</p>
+<p><strong>Expected</strong> — today&#39;s registrations, all of them, nothing from yesterday or tomorrow.</p>
+<h3>REG-09 — An inverted or empty range is handled</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — set From later than To; then clear both and search.</p>
+<p><strong>Expected</strong> — a clear message or an empty result; never an unhandled error, and never the whole table unfiltered when the operator asked for a range.</p>
+<h3>REG-10 — The UHID filter finds exactly one patient</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Changed — defect</td></tr></tbody></table>
+<p><strong>Steps</strong> — search a known UHID, in the exact form the card prints it.</p>
+<p><strong>Expected</strong></p>
+<ul><li>One row, that patient.</li><li>It is found <strong>whatever the date range says</strong> — or, if UHID search is deliberately scoped by date, the screen says so, because searching a UHID and getting nothing because of a date box nobody touched is the likeliest shape of this complaint.</li><li>Leading/trailing spaces and a different letter case are tolerated.</li></ul>
+<h3>REG-11 — A UHID that does not exist says so</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — an empty state with a message. Not the previous result still on screen, which is how an operator ends up reading one patient&#39;s row as another&#39;s.</p>
+<h3>REG-12 — A partial UHID behaves predictably</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — one defined rule: exact match only, or prefix/contains match. Whichever it is, the field&#39;s placeholder says it.</p>
+<h3>REG-13 — The mobile number filter returns every registration on that number</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Changed — defect</td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — two patients registered against mobile <code>01784066929</code>.</p>
+<p><strong>Steps</strong> — filter by that number.</p>
+<p><strong>Expected</strong> — both rows, with UHID, name, age and sex enough to tell them apart. Not the first one only. This is the dashboard counterpart of <a href="02-due-dashboard-and-billing.md">BIL-02</a>; the two must agree.</p>
+<h3>REG-14 — Mobile number variants find the same patient</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Boundary</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — search <code>01784066929</code>, <code>+8801784066929</code>, <code>8801784066929</code>, and the number with a space or hyphen in it.</p>
+<p><strong>Expected</strong> — the same rule as billing applies (BIL-06). A patient registered one way is findable when the number is typed the other way.</p>
+<h3>REG-15 — Filters combine as AND, not OR</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — set a date range that excludes a known patient, plus that patient&#39;s UHID.</p>
+<p><strong>Expected</strong> — one defined behaviour, stated on the screen: either no rows (strict AND) or the patient found with the date ignored for an identifier search. Silently returning everyone registered in the range is wrong either way.</p>
+<h3>REG-16 — Clearing or resetting a filter restores the list</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — apply a filter, then clear the box (and press Reset if there is one) and search again.</p>
+<p><strong>Expected</strong> — the unfiltered list returns. An emptied box that still filters is a defect.</p>
+<h3>REG-17 — A filter survives paging and sorting</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — filter to more than one page of rows, go to page 2, then sort by a column.</p>
+<p><strong>Expected</strong> — page 2 holds filtered rows only; sorting re-orders the filtered set, it does not reload the whole table.</p>
+<h3>REG-18 — The grid, the count and the export agree</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — for one filter: the rows on screen, the &quot;showing N of M&quot;, and the exported/printed list are the same set.</p>
+<h3>REG-19 — Bad input does not break the screen</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — put letters in the UHID box, three digits in the mobile box, and a <code>&#39;</code> or <code>%</code> in each.</p>
+<p><strong>Expected</strong> — refused or reported as no match. No error page, no dropped Blazor circuit, no SQL error text reaching the screen.</p>
+<h3>REG-20 — Re-querying is what refreshes the grid</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr><tr><td><strong>Automation</strong></td><td>New spec</td></tr></tbody></table>
+<p><strong>Steps</strong> — filter to a patient, register another matching patient in a second session, then press Search again without reloading.</p>
+<p><strong>Expected</strong> — the new row appears on the re-query. The suite&#39;s own standing note applies here: changing a filter is a query, so ask again rather than wait longer.</p>
+<hr>
+<h2>CR-15 — Print the registration card against the supplied sample</h2>
+<p><strong>What was asked</strong> — the card sample has been provided and the text positions were supplied earlier; print a few and show them.</p>
+<blockquote><strong>Blocked on an input</strong> — the sample artwork and the position sheet are not in this repository. These cases name what to check; the tolerances have to come from that sheet before REG-21 can pass or fail. See <em>Open questions</em> in the <a href="README.md">index</a>.</blockquote>
+<h3>REG-21 — Printed text sits where the sample puts it</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Manual — physical print</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr><tr><td><strong>Automation</strong></td><td>Not automatable — paper alignment</td></tr></tbody></table>
+<p><strong>Steps</strong></p>
+<ol><li>Print one card on the real card stock, on the counter&#39;s own printer.</li><li>Lay it over the supplied sample.</li></ol>
+<p><strong>Expected</strong> — every field falls inside its box on the sample: UHID, patient name, DOB (<code>dd/mm/yyyy</code>, per REG-01), age/sex, mobile, registration date, branch, barcode/QR. Nothing overlaps a pre-printed element and nothing is clipped at an edge.</p>
+<h3>REG-22 — A batch of cards keeps its alignment</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Manual</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — print five or six cards in one go, for patients with short and long names.</p>
+<p><strong>Expected</strong> — all of them land identically; no creeping drift down the stack, which is what a margin set in the wrong unit looks like.</p>
+<h3>REG-23 — Long values are handled, not overflowed</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Boundary, manual</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — print cards for a very long patient name, a long father&#39;s name, and a long address.</p>
+<p><strong>Expected</strong> — the value wraps or is truncated with an ellipsis inside its box. It does not run into the next field or off the card.</p>
+<h3>REG-24 — The barcode / QR on the card scans</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Manual</td></tr><tr><td><strong>Build status</strong></td><td>Built</td></tr></tbody></table>
+<p><strong>Steps</strong> — scan the printed card at the billing counter.</p>
+<p><strong>Expected</strong> — it resolves to that patient&#39;s UHID and loads them onto the billing screen.</p>
+<h3>REG-25 — The card prints the same from the dashboard as from registration</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Built</td></tr></tbody></table>
+<p><strong>Steps</strong> — print the card at the end of registration, then reprint it from the patient&#39;s dashboard row.</p>
+<p><strong>Expected</strong> — the two are byte-for-byte the same layout, same positions, same date format.</p>
+</body></html>

@@ -2,12 +2,16 @@ import { test, expect, patients, recordUhid, nextPatientName } from '../../fixtu
 import type { PatientData } from '../../pages/PatientRegistrationPage';
 
 /**
- * The form writes to live data, so a fixed mobile number would collide with the
- * patient the previous run registered. Each run gets its own.
+ * Every run registers on the one number the suite uses throughout —
+ * `valid.mobile` in test-data/patients.json, the same number the E2E journey
+ * bills under. Runs are still told apart by name rather than by number:
+ * `nextPatientName()` puts the next figure in the series on the end.
+ *
+ * Registering several patients on one number is what the billing screen's
+ * "Patients registered with <number>" picker is for — typing it there raises a
+ * modal listing them all, with a Select against each (see
+ * tests/E2E/diagnostic-round-trip.spec.ts).
  */
-function uniqueMobile() {
-  return `017${Date.now().toString().slice(-8)}`;
-}
 
 test.describe('New patient registration', () => {
   test('registers a patient with complete details', async ({ registrationPage }) => {
@@ -20,7 +24,7 @@ test.describe('New patient registration', () => {
     // MASUD RANA-2, and so on — so the patients the runs leave behind can be
     // told apart on the screens that follow (fixtures/test.ts).
     const fullName = nextPatientName();
-    const patient: PatientData = { ...patients.valid, fullName, mobile: uniqueMobile() };
+    const patient: PatientData = { ...patients.valid, fullName };
     console.log(`registering ${fullName}`);
 
     await registrationPage.fillPatient(patient);

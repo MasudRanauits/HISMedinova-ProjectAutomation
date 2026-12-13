@@ -16,6 +16,7 @@
  */
 
 const patients = require('../test-data/investigations.json');
+const MOBILE = require('../test-data/patients.json').valid.mobile;
 
 const SAMPLE_COLLECTION = {
   name: 'Sample Collection',
@@ -691,7 +692,7 @@ module.exports = {
         'an invoice can be raised for a patient with none recorded.',
       async capture(page, shot) {
         await typeInto(page, inv.fullName(page), 'TEST PATIENT');
-        await typeInto(page, inv.mobile(page), '01700000001');
+        await typeInto(page, inv.mobile(page), MOBILE);
         await typeInto(page, inv.ageYears(page), '30');
         await pick(page, page.locator('input[placeholder="Doctor search..."]'), 'JESSY', /JESSY J ROZARIO/i);
 

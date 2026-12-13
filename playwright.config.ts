@@ -312,6 +312,33 @@ export default defineConfig({
     },
 
     /**
+     * RE-AGENT MANAGEMENT (tests/Re-agent), which is a different module
+     * altogether and shares nothing with the chain above.
+     *
+     * The diagnostic stages hand an invoice from one to the next; these
+     * screens have no such thread, so they are one project rather than
+     * fourteen and the files inside it run in file order. What little state
+     * the suite does create — a pending store indent — it creates and then
+     * reads back within a single spec (tests/Re-agent/reagent-indent.spec.ts).
+     *
+     * It depends on `setup` alone, for the administrator's session. Declared
+     * after the numbered stages so that in a full run it lands once
+     * `setup-administrator` has signed that account back in — the pathologist
+     * switch in the middle of the chain leaves `admin.json` holding a dead
+     * cookie until then, and this project has no account of its own.
+     *
+     * Note that this module is Radzen where the diagnostic screens are
+     * MudBlazor; see the note at the top of pages/ReagentPage.ts before
+     * borrowing a locator from one suite for the other.
+     */
+    {
+      name: 'reagent',
+      testMatch: /[\\/]Re-agent[\\/].*\.spec\.ts$/,
+      dependencies: ['setup'],
+      use: { ...DESKTOP, storageState: ADMIN_STORAGE_STATE },
+    },
+
+    /**
      * The end-to-end round trip (tests/E2E), which is not part of the chain
      * above and is not meant to be.
      *

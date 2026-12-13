@@ -666,9 +666,21 @@ test.describe('Diagnostic round trip, end to end', () => {
         const answer = said.join(' | ');
         if (/successful save/i.test(answer)) break;
 
+        // Nothing at all is not a refusal, and it is certainly not a reason to
+        // press POST again — that is how a patient gets billed twice. The bill
+        // may well be written; on 2026-11-26 this stage sat out the full
+        // minute in silence on a POST that had saved perfectly well, and the
+        // dashboard had MDH2611260200001 against MASUD RANA-12 waiting. So the
+        // press is left alone and the dashboard is asked, which is the only
+        // answer that cannot be missed.
+        if (!answer) {
+          console.log('the screen said nothing about the post; the dashboard below is what settles it');
+          break;
+        }
+
         // Anything else is a refusal the bill has earned — a due it will not
         // post, a discount it will not allow — and pressing POST again would
-        // only earn it twice. Let the assertion below report what was said.
+        // only earn it twice. Let the check below report what was said.
         if (!SAVE_AGAIN.test(answer)) break;
 
         expect(
@@ -696,9 +708,21 @@ test.describe('Diagnostic round trip, end to end', () => {
       await page.waitForTimeout(5_000);
       await page.screenshot({ path: 'test-results/e2e-01-invoice-posted.png', fullPage: true });
 
-      // A refusal is only ever reported in a snackbar — the form is left
-      // exactly as it was — so the outcome has to be read out of the messages.
-      expect(said.join(' | ')).toMatch(/successful save/i);
+      // A refusal, if there was one, is held to here — the form is left
+      // exactly as it was, so the only place a refusal is ever stated is the
+      // snackbar, and a bill the app has argued with must not be carried on
+      // with.
+      //
+      // Silence is not held to. A snackbar shows and hides inside a second and
+      // leaves nothing behind, and this screen does not always raise one at
+      // all; the dashboard step below asks the question that matters — did a
+      // bill that was not there before this stage appear — and that is
+      // stronger than any message. Failing here on silence would stop a
+      // journey whose bill is sitting on the dashboard.
+      const answered = said.join(' | ');
+      if (answered) {
+        expect(answered, 'the post was answered, and not with a save').toMatch(/successful save/i);
+      }
     });
 
     await test.step('reads the new invoice number off the dashboard', async () => {
@@ -1554,6 +1578,22 @@ test.describe('Diagnostic round trip, end to end', () => {
         await cs.setMedium(i, true);
         console.log(`  medium ticked: ${media[i].name}`);
       }
+
+      // The antibiogram is waited for again, after the media and not only
+      // after the growth.
+      //
+      // Ticking a medium is a round trip like everything else here, and the
+      // screen rebuilds the sensitivity panel on the way back. Read in that
+      // window the grid is not short, it is *empty*: on 2026-11-26 this step
+      // had set a growth, an organism, two colony counts and a C/S message,
+      // ticked three media, and then found "0 of 0" antibiotics to fill.
+      //
+      // `waitForAntibiogram` already explains the two reasons a grid can be
+      // genuinely empty — no growth, or no antibiotics mapped to the test —
+      // so a wait that still ends empty fails with that explanation rather
+      // than with a bare count.
+      await waitForLiveCircuit(page);
+      await cs.waitForAntibiogram();
 
       // A pending report is not necessarily blank — the lab can record part of
       // an antibiogram, save, and come back to it — so "nothing else moved" is

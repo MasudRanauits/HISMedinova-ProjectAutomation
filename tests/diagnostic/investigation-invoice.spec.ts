@@ -1,5 +1,5 @@
 import { Page } from '@playwright/test';
-import { test, expect, investigations, recordInvoiceNo } from '../../fixtures/test';
+import { test, expect, investigations, patients, recordInvoiceNo } from '../../fixtures/test';
 import { BILLING_TABS, InvestigationPage } from '../../pages/InvestigationPage';
 import { CorporatePatientPage } from '../../pages/CorporatePatientPage';
 import { CorporateInvoiceDashboardPage } from '../../pages/CorporateInvoiceDashboardPage';
@@ -8,6 +8,9 @@ import { InvestigationDashboardPage } from '../../pages/InvestigationDashboardPa
 
 const data = investigations.staffDiscountInvoice;
 const corporate = investigations.corporateInvoice;
+
+/** The one mobile number this suite registers and bills under; see test-data/patients.json. */
+const MOBILE = patients.valid.mobile;
 
 /**
  * Posting a corporate bill writes a real invoice against a real company, so
@@ -340,7 +343,7 @@ test.describe('Investigation entry — negative (demographics)', () => {
     // The case allows for Title being optional, and here it is: with Title left
     // on "Select", POST never mentions it and gets all the way to the bill.
     await investigation.typeInto(investigation.fullName, 'TEST PATIENT');
-    await investigation.typeInto(investigation.mobile, '01700000001');
+    await investigation.typeInto(investigation.mobile, MOBILE);
     await investigation.typeInto(investigation.ageYears, '30');
     await investigation.setReferredBy(data.referredBy.query, new RegExp(data.referredBy.match, 'i'));
 
@@ -356,7 +359,7 @@ test.describe('Investigation entry — negative (demographics)', () => {
     const investigation = await freshForm(page);
 
     await investigation.typeInto(investigation.fullName, 'TEST PATIENT');
-    await investigation.typeInto(investigation.mobile, '01700000001');
+    await investigation.typeInto(investigation.mobile, MOBILE);
     await investigation.typeInto(investigation.ageYears, '30');
     await investigation.setReferredBy(data.referredBy.query, new RegExp(data.referredBy.match, 'i'));
 
@@ -370,7 +373,7 @@ test.describe('Investigation entry — negative (demographics)', () => {
     const investigation = await freshForm(page);
 
     await investigation.typeInto(investigation.fullName, 'TEST PATIENT');
-    await investigation.typeInto(investigation.mobile, '01700000001');
+    await investigation.typeInto(investigation.mobile, MOBILE);
 
     const said = await postAndListen(investigation, /age cannot be zero/i);
     expect(said).toMatch(/age cannot be zero/i);

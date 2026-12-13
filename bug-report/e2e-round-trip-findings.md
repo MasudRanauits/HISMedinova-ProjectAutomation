@@ -20,6 +20,11 @@ minutes late. A capture script run against a quiet server photographs a screen w
 So the evidence here is what the automated journey actually recorded on the days it ran, quoted
 verbatim, with the invoice numbers to trace.
 
+Three of them can still be shown, and are: the patient picker behind `E2E_B_08` comes up every
+time, and the Report Delivery stages behind `E2E_B_06` are simply a state the screen is left in.
+Those screenshots are taken fresh by `bug-report/capture-e2e.js`, which reads screens and writes
+nothing. The other five keep the run output as their evidence.
+
 ---
 
 ## Summary
@@ -254,6 +259,8 @@ This is the same stale-count behaviour the existing suite records as `RD_B_03`, 
 other side: there the counts beside the radio buttons kept a dropped invoice's figures, here the
 invoice itself stays in the list.
 
+![Report Delivery as it opens: the three stages with the counts beside them, and the invoice list they sit over.](screenshots/e2e-b06-delivery-stages.png)
+
 ---
 
 ## E2E_B_07 — "Print Label" collects nothing, and says nothing
@@ -329,11 +336,11 @@ worth checking whether a printer failure can abandon the collection without repo
 **What the screen does right.** Typing a mobile number somebody is already registered on raises a
 picker, which is the correct question to ask:
 
-```
-Patients registered with 01784066929
-UHID 261100192302 | MASUD RANA-1 | 36Y | Male | Dhanmondi | 11/11/2026   [ Select ]
-                                                                        [ New patient ]
-```
+![The picker, raised by typing 01784066929 into the demographics row. Six patients share the number, each with a UHID of its own; Select bills that patient, New patient keeps the one on the form.](screenshots/e2e-b08-patient-picker.png)
+
+It arrives over the half-filled bill, which is the first half of the problem:
+
+![The same modal over the form it interrupted — the operator has typed a name, an age and a mobile number, and the next thing they reach for is behind this.](screenshots/e2e-b08-picker-over-form.png)
 
 **Actual** — left unanswered, that question answers itself the wrong way. Both bills come out
 under the **first** name:
@@ -391,6 +398,14 @@ intermittent.
 modal came up and posted bill `…0010` under **MASUD RANA-8**, the name that was actually typed.
 That is the confirmation that the picker is the whole mechanism: nothing else about the form or
 the POST changed between those runs.
+
+Six runs later, on 26 November, the same number tells the other side of the story — every bill
+under the name it was typed with, because every one of them answered the modal:
+
+![The diagnostic dashboard filtered to 01784066929. Six bills, six names — MASUD RANA-12 to -17 — where on 11 November the same filter returned six bills all reading MASUD RANA-1.](screenshots/e2e-b08-dashboard-answered.png)
+
+The fix is therefore not in doubt. What is left is that answering the modal is optional, and
+every way of not answering it bills the wrong person.
 
 **Open question for whoever picks this up:** these patients matched on mobile, age and gender all
 three, so it is not established that the mobile number alone raises the picker. Worth confirming.

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Test master, price dashboard and procedure fee — test cases</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.55 "Segoe UI", system-ui, sans-serif; color: #101828; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 10px; }
+  h2 { font-size: 14pt; margin: 26px 0 10px; padding-bottom: 5px; border-bottom: 2px solid #101828;
+       break-after: avoid; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; break-after: avoid; page-break-after: avoid; }
+  h4 { font-size: 9.5pt; margin: 10px 0 3px; text-transform: uppercase; letter-spacing: .05em; color: #475467; }
+  p { margin: 0 0 8px; }
+  a { color: #175cd3; text-decoration: none; }
+  code { font-family: Consolas, monospace; font-size: .9em; background: #f2f4f7; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 9pt; line-height: 1.45; background: #f9fafb;
+        border: 1px solid #eaecf0; border-left: 3px solid #475467; border-radius: 4px;
+        padding: 9px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+        break-inside: avoid; page-break-inside: avoid; margin: 0 0 10px; }
+  blockquote { margin: 0 0 10px; padding: 8px 12px; background: #fef3f2; border-left: 3px solid #b42318;
+               color: #101828; font-size: 10pt; break-inside: avoid; }
+  .id { font-family: Consolas, monospace; background: #101828; color: #fff; padding: 1px 7px;
+        border-radius: 3px; font-size: 10pt; margin-right: 8px; }
+  .sev { color: #fff; font-size: 8.5pt; padding: 2px 8px; border-radius: 10px;
+         text-transform: uppercase; letter-spacing: .04em; }
+  table { border-collapse: collapse; width: 100%; font-size: 10pt; margin: 0 0 12px;
+          break-inside: avoid; page-break-inside: avoid; }
+  th { text-align: left; border-bottom: 1.5px solid #101828; padding: 5px 6px; font-size: 9.5pt;
+       text-transform: uppercase; letter-spacing: .04em; color: #475467; }
+  td { border-top: 1px solid #eaecf0; padding: 5px 6px; vertical-align: top; }
+  table.pairs td:first-child { width: 120px; color: #475467; }
+  ul, ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin-bottom: 5px; }
+  hr { border: 0; border-top: 1px solid #eaecf0; margin: 20px 0; }
+  figure { margin: 0 0 12px; break-inside: avoid; page-break-inside: avoid; }
+  img { max-width: 100%; max-height: 105mm; border: 1px solid #d0d5dd; border-radius: 4px;
+        display: block; }
+  figcaption { font-size: 9pt; color: #475467; margin-top: 4px; }
+  .missing { font-size: 9.5pt; color: #b54708; background: #fffaeb; border: 1px dashed #fec84b;
+             border-radius: 4px; padding: 8px 10px; }
+</style></head>
+<body>
+<h1>Test master, price dashboard and procedure fee — test cases</h1>
+<blockquote>Change requests <strong>6</strong>, <strong>7</strong> and <strong>9</strong>. Screens: test item create/edit (investigation master), Test Price dashboard, Procedure Fee.</blockquote>
+<p>None of these three screens is automated today. Where a change reaches a screen the suite already drives — the test picker on OPD Investigation Entry, for instance — the regression case says so.</p>
+<p><strong>Accounts</strong> — <code>Admin02</code> (Administrator), <code>Mitu02</code> (Account Officer), <code>Navin02</code> (Asst. Manager (Corporate)), <code>Sazia02</code> (Pathologist).</p>
+<hr>
+<h2>CR-6 — A new test item needs a commission setup</h2>
+<p><strong>What was asked</strong> — commission setup is to be available when a test item is created. What is not yet stated: whether commission is a percentage, a flat amount, or either; whether it is set per test or per test-and-doctor; and whether changing it is effective-dated. Those are listed as open questions in the <a href="README.md">index</a> — the cases below are written against the plainest reading (per test, percentage <strong>or</strong> amount) and will need re-pointing if that is not the design.</p>
+<h3>TPM-01 — Commission fields are on the new test item form</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Investigation / test item → New</td></tr><tr><td><strong>Role</strong></td><td>Administrator (<code>Admin02</code>)</td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td><strong>Pending development</strong></td></tr></tbody></table>
+<p><strong>Steps</strong> — open the new test item form.</p>
+<p><strong>Expected</strong> — a commission section is present with: commission applicable (yes/no), type (percentage / fixed amount), value, and whatever scope the design settles on. Fields are labelled and the mandatory ones are marked.</p>
+<h3>TPM-02 — A percentage commission saves and reads back</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — create a test item priced 1,000 with commission 10%, save, reopen it.</p>
+<p><strong>Expected</strong> — commission type Percentage, value 10, unchanged on reload. The value is not re-scaled (10 must not come back as 0.1 or 1000).</p>
+<h3>TPM-03 — A fixed-amount commission saves and reads back</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — create a test item priced 1,000 with a flat commission of 150, save, reopen.</p>
+<p><strong>Expected</strong> — type Fixed, value 150.00, with the decimal places the rest of the money fields use.</p>
+<h3>TPM-04 — Commission can be set on an existing test item</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — edit a test created before this change and give it a commission.</p>
+<p><strong>Expected</strong> — it saves; items created before the change default to &quot;no commission&quot; rather than to a blank that is read as zero somewhere and as null somewhere else.</p>
+<h3>TPM-05 — Out-of-range commission is refused</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — try to save: a negative percentage; 101%; a negative amount; an amount larger than the test price; letters; and a blank with &quot;commission applicable&quot; ticked.</p>
+<p><strong>Expected</strong> — each is refused at save with a message naming the field. An amount above the price is either refused or warned on — decide which and record it here.</p>
+<h3>TPM-06 — The commission reaches the bill</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr><tr><td><strong>Automation</strong></td><td>Extends <code>investigation-invoice.spec.ts</code> once built</td></tr></tbody></table>
+<p><strong>Steps</strong> — bill the 1,000 / 10% test against a referring doctor, post the invoice, then read the doctor commission MIS for that date.</p>
+<p><strong>Expected</strong> — commission 100.00 against that doctor for that invoice. One row, not two; the amount computed on the <strong>net</strong> or the <strong>gross</strong> per the stated rule, with the rule written down here once it is settled.</p>
+<h3>TPM-07 — Discount and commission interact as specified</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — bill the same test with the staff discount the suite already applies, and read the commission.</p>
+<p><strong>Expected</strong> — the documented basis is used, consistently. This is the case that catches a commission computed on the list price while the money collected was the discounted one.</p>
+<h3>TPM-08 — Cancelling the test reverses the commission</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr><tr><td><strong>Automation</strong></td><td><code>11-cancel</code> already raises and approves a cancellation</td></tr></tbody></table>
+<p><strong>Expected</strong> — an approved cancellation removes or reverses the commission for that test; the MIS total for the day falls by exactly that amount.</p>
+<h3>TPM-09 — Changing a commission does not rewrite history</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — bill the test at 10%, then change the master to 15%, then read yesterday&#39;s MIS.</p>
+<p><strong>Expected</strong> — the already-billed invoice still carries 10%. Commission is captured on the bill, not looked up at report time — or, if it is effective-dated, the dating works.</p>
+<h3>TPM-10 — Who changed a commission, and when, is recorded</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — an audit row with user, timestamp, old value and new value. A money rule that can be changed without trace is the audit finding this case prevents.</p>
+<h3>TPM-11 — Commission setup is reachable by the right roles only</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Negative, security</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — open the test item form as <code>Taj02</code> (Receptionist) and as <code>Swapon02</code> (Medical Technologist), by menu and by direct URL.</p>
+<p><strong>Expected</strong> — the commission section is not editable, and a replayed save is refused server-side.</p>
+<hr>
+<h2>CR-7 — The Test Price dashboard&#39;s &quot;Active&quot; column must show Active <em>and</em> Inactive</h2>
+<p><strong>What was asked</strong> — the dashboard&#39;s Active column currently shows only one state; it should show both Active and Inactive.</p>
+<blockquote><strong>Read two ways</strong> — either the grid lists only active tests and should list inactive ones too, or the column always prints &quot;Active&quot; regardless of the row&#39;s real status. The cases cover both readings; whichever is true, the fix has to satisfy TPD-01 and TPD-03 together.</blockquote>
+<h3>TPD-01 — Inactive tests are listed on the dashboard</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Test Price dashboard</td></tr><tr><td><strong>Role</strong></td><td>Administrator (<code>Admin02</code>)</td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — one test known active, one known inactive.</p>
+<p><strong>Steps</strong> — open the dashboard with no filter.</p>
+<p><strong>Expected</strong> — both rows are listed, and the status column reads <code>Active</code> and <code>Inactive</code> respectively.</p>
+<h3>TPD-02 — The status column tells the truth after a toggle</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — deactivate an active test in the master, return to the dashboard and re-query.</p>
+<p><strong>Expected</strong> — that row now reads <code>Inactive</code>. A column that still says <code>Active</code> is the defect.</p>
+<h3>TPD-03 — The dashboard can be filtered by status</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — filter to Active, then to Inactive, then to All.</p>
+<p><strong>Expected</strong> — each returns only its own rows, and All returns the sum of the two, counts included.</p>
+<h3>TPD-04 — An inactive test still does not reach billing</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Type</strong></td><td>Regression</td></tr><tr><td><strong>Build status</strong></td><td>Built</td></tr><tr><td><strong>Automation</strong></td><td>Extends <code>investigation-invoice.spec.ts</code></td></tr></tbody></table>
+<p><strong>Steps</strong> — search the inactive test in the test picker on OPD Investigation Entry, both tabs.</p>
+<p><strong>Expected</strong> — not offered, and refused if forced in. Showing inactive tests on a <em>price dashboard</em> must not make them billable — that is the risk this change carries.</p>
+<h3>TPD-05 — Prices are right for both statuses</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — each row shows its own current price, retail and corporate rates where the grid carries both; an inactive row shows the price it had, not a blank or a zero.</p>
+<h3>TPD-06 — Print and export carry the status column</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — the exported list has the same rows as the screen and the status column with it.</p>
+<hr>
+<h2>CR-9 — The test filter on Procedure Fee does not work</h2>
+<h3>PRF-01 — The test filter returns matching tests</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Procedure Fee</td></tr><tr><td><strong>Role</strong></td><td>Account Officer (<code>Mitu02</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Changed — defect</td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — procedure fee rows exist for several tests on a known date range.</p>
+<p><strong>Steps</strong> — choose a test in the test filter and search.</p>
+<p><strong>Expected</strong> — only that test&#39;s rows return; the count and the totals move with them.</p>
+<h3>PRF-02 — Typing into the test filter searches</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — type part of a test name into the picker.</p>
+<p><strong>Expected</strong> — the list narrows as typed, case-insensitively, matching anywhere in the name — and the chosen value stays chosen when the Blazor re-render lands. A picker that clears itself on selection is the most likely shape of this defect.</p>
+<h3>PRF-03 — A test with no rows shows an empty state</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — filter to a test that has no procedure fee in the range.</p>
+<p><strong>Expected</strong> — an empty grid with a message, and <strong>zeroed totals</strong>. Leaving the previous test&#39;s rows and totals on screen is how a wrong fee gets paid.</p>
+<h3>PRF-04 — Clearing the test filter restores every test</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — the unfiltered list and its full totals come back.</p>
+<h3>PRF-05 — The test filter combines with the others</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — set test + date range, then test + doctor, then all three.</p>
+<p><strong>Expected</strong> — AND in every combination; narrowing one does not reset another.</p>
+<h3>PRF-06 — What is posted is what was filtered</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — filter to one test, select all rows, and post / save the fee.</p>
+<p><strong>Expected</strong> — only the filtered rows are affected. A &quot;select all&quot; that reaches rows hidden by the filter is a money defect, and this is the case that catches it.</p>
+<h3>PRF-07 — The filter survives paging</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — page 2 of a filtered result holds filtered rows only.</p>
+<h3>PRF-08 — Print and export match the filtered screen</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — same rows, same totals, and the filter named in the report header so a printed sheet can be told apart from an unfiltered one.</p>
+</body></html>

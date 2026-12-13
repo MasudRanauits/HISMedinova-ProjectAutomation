@@ -12,9 +12,11 @@
     "test:diagnostic": "playwright test tests/diagnostic",
     "test:chain": "playwright test --project=6-labels",
     "test:e2e": "playwright test --project=e2e",
+    "test:reagent": "playwright test --project=reagent",
     "report": "playwright show-report",
     "bug-report": "node bug-report/generate.js",
     "bug-report:e2e": "node bug-report/render-markdown.js e2e-round-trip-findings.md",
+    "bug-report:reagent": "node bug-report/render-markdown.js reagent-management-findings.md",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],

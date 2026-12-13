@@ -54,15 +54,42 @@ export class LoginPage {
     await this.loginButton.click({ noWaitAfter: true });
   }
 
-  /** Waits until the post-login module selector has rendered. */
+  /**
+   * Waits until the signed-in app has come up.
+   *
+   * This deliberately does **not** wait on the address bar leaving
+   * `/Account/Login`, because the app cannot be relied on to redirect. Seen on
+   * 26 Nov 2026: a correct password posts, returns 200, issues a valid
+   * `.AspNetCore.Identity.Application` cookie — and leaves the browser sitting
+   * on the login form with no message. The session is real; only the redirect
+   * is missing, and screens asked for directly afterwards render signed in.
+   *
+   * A wrong password still shows "Invalid login attempt" throughout, so this
+   * is not a credentials problem and `expectLoginFailed` is unaffected.
+   *
+   * So: give the app its own redirect first, since that is still what usually
+   * happens, and if it does not come, use the session rather than watch for
+   * it. A sign-in that genuinely failed has no session and fails here anyway,
+   * one step later.
+   */
   async expectLoggedIn() {
-    // The click above returns before the post has landed, so this is the first
-    // thing waiting on the navigation and it needs room for it — the default
-    // five seconds is shorter than the app's own sign-in round trip.
-    await expect(this.page).not.toHaveURL(/\/Account\/Login/, { timeout: 60_000 });
-    await expect(this.page.getByText(/select a module to get started/i)).toBeVisible({
-      timeout: 60_000,
-    });
+    const selector = this.page.getByText(/select a module to get started/i);
+
+    // The click returns before the post has landed, so this is the first thing
+    // waiting on the navigation and it needs room for it.
+    const cameUp = await selector
+      .waitFor({ state: 'visible', timeout: 45_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (cameUp) return;
+
+    console.log('signed in, but the app did not redirect — asking for it directly');
+    await this.page.goto('/');
+    await expect(
+      selector,
+      'the sign-in did not take: the app did not come up, and the module selector never rendered',
+    ).toBeVisible({ timeout: 60_000 });
+    await expect(this.page).not.toHaveURL(/\/Account\/Login/);
   }
 
   async expectLoginFailed() {

@@ -505,7 +505,9 @@ re-run of the whole file always works on a bill of its own.
 | `npm run test:diagnostic` | `tests/diagnostic` only |
 | `npm run test:chain` | The full chain, end to end (`--project=6-labels` pulls in every dependency) |
 | `npm run test:e2e` | The end-to-end round trip only (`tests/E2E`) |
+| `npm run test:reagent` | The RE-AGENT MANAGEMENT suite only (`tests/Re-agent`) |
 | `npm run bug-report:e2e` | Prints the end-to-end defect report (`bug-report/e2e-round-trip-findings.md`) to PDF |
+| `npm run bug-report:reagent` | Prints the reagent defect report (`bug-report/reagent-management-findings.md`) to PDF |
 | `npm run report` | Opens the last HTML report |
 | `npm run typecheck` | `tsc --noEmit` |
 
@@ -523,6 +525,8 @@ test-data/           Users (template only — users.json is gitignored), patient
 tests/               Specs, grouped by area (auth, patients, diagnostic)
 tests/E2E/           The one unbroken journey of a single patient, on its own data
                      (test-data/e2e.json)
+tests/Re-agent/      RE-AGENT MANAGEMENT — the inventory module, on its own data
+                     (test-data/reagent.json). See "Reagent management" below
 utils/constants.ts   Routes and the storage-state path
 utils/snackbars.ts   Snackbar recorder (see below)
 .github/workflows/   CI
@@ -952,6 +956,137 @@ out of it: the requirement is real and untested, and a skip with a reason says s
 missing test would not. When the app grows a screen that shows what was sent, it becomes an
 ordinary test — publish one group of a multi-group invoice, read the message back, and expect it
 to name the tests of the groups still unpublished.
+
+---
+
+## Reagent management
+
+`tests/Re-agent` covers RE-AGENT MANAGEMENT, the hospital's inventory module — thirty-eight
+screens that get reagent from a supplier onto a shelf and from that shelf into a lab test. It
+runs as its own project and shares nothing with the diagnostic chain:
+
+```powershell
+npm run test:reagent
+npx playwright test --project=reagent tests/Re-agent/reagent-stock.spec.ts --no-deps
+```
+
+### What the module does
+
+Three chains, and every spec sits on one of them.
+
+**Procurement — supplier to main store.** ROL Dashboard flags what has fallen below its
+reorder level and can raise a requisition from it → **Purchase Requisition** → **Approve
+Purchase Requisition** → **Approved Purchase Requisition** → **Supplier Wise Order Generate**,
+which splits a requisition across suppliers → **Purchase Order** → **Stock Receive**, which is
+where batch, expiry, discount and VAT are entered and where inventory is actually created →
+**Stock Receive Dashboard**.
+
+**Distribution — main store to department.** **Reagent Indents** (the lab asks) → **Indent
+Review and Approval** (an in-charge approves a quantity, possibly less than was asked for) →
+**Issue** (the store serves it, possibly in parts) → **Issue Acknowledgement** (the lab
+confirms what arrived). **Transfer Indent** moves stock between stores; **Return to Main
+Store** and **Supplier Return** send it back.
+
+**Consumption.** **Reagent and Test Mapping** ties a brand extension to a lab test with a
+quantity per test, which is what makes billing a test draw the reagent down. **Re-Agent Uses**
+and **Reagent Consumption** record what is used outside that, and **Reagent Adjustment**
+corrects the count.
+
+Underneath sit the masters: a **Group** holds sub groups, a **Brand Name** belongs to a sub
+group and carries a unit, and a **Brand Extension** is the thing actually stocked — it carries
+the purchase price, the sale price and the reorder level, and every indent, order and issue is
+written against one.
+
+### What the suite does, and what it refuses to do
+
+| Spec | Covers |
+| --- | --- |
+| `reagent-navigation.spec.ts` | All 38 routes: each is served, lands where the menu said, and renders |
+| `reagent-masters.spec.ts` | The five master screens — columns, filter, paginator, the Add New form, and what an empty Submit does |
+| `reagent-stock.spec.ts` | The five reporting screens, including the cross-dashboard comparison that found `RM_B_01` and `RM_B_02` |
+| `reagent-indent.spec.ts` | Indent → review → issue → acknowledgement |
+| `reagent-procurement.spec.ts` | Requisition → approval → order → receipt |
+| `reagent-access.spec.ts` | What each of the four reagent roles can reach, by menu and by URL |
+
+**Almost nothing here writes.** Approving an indent, issuing against it, placing an order and
+receiving stock all move real inventory or create a real payable, and none can be reversed from
+the UI — so the suite reads those screens rather than driving them. The two exceptions are both
+opt-out or opt-in:
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `REAGENT_INDENT` | on | `RM_IND_04` raises one **pending** store indent and then finds it again on the review queue. A pending indent costs nothing and is the only way to prove the chain is connected. `REAGENT_INDENT=0` stops before the save |
+| `REAGENT_CREATE_MASTERS` | off | `RM_MST_06` creates a group and finds it. Master data cannot be deleted from the UI, so this is off unless asked for with `=1` |
+
+### The role accounts
+
+`reagent-access.spec.ts` signs in as the module's own roles rather than as the administrator,
+and it is the only spec that does. The accounts come from
+[test-data/users.json](test-data/users.example.json) — `reagentExecutive` (`NurAlom02`),
+`reagentInCharge` (`Kabir02`) and `reagentPurchaseOfficer` (`Hadi02`) — and the spec skips
+with a reason if a password is missing, so the rest of the suite runs without them.
+
+Each role gets a different menu: five screens for the executive, 31 for the in-charge, 35 for
+the purchase officer, 38 for the administrator. The spec's question is whether the menu is the
+only thing stopping them, which is how `RM_B_12` was found.
+
+It signs in per test rather than taking a session from `playwright/.auth`, so no setup project
+or storage-state file is needed for the three extra accounts.
+
+### Screenshots for the report
+
+```powershell
+node bug-report/capture-reagent.js   # photographs each defect
+npm run bug-report:reagent           # renders the PDF with them embedded
+```
+
+[bug-report/capture-reagent.js](bug-report/capture-reagent.js) walks each finding and saves a
+capture to `bug-report/screenshots/`; `render-markdown.js` inlines them as data URIs so the
+PDF is a single file that can be sent to someone with neither the repo nor the server. Two of
+the shots are taken **as the Reagent Executive**, because `RM_B_12` is only a finding when the
+screen is photographed as the account that should not be able to see it.
+
+Like the navigation sweep, the capture script opens each screen on a fresh tab — a dozen Blazor
+circuits down one tab ends in a navigation timeout on a server that is answering perfectly.
+
+### Four things that will bite anyone editing these specs
+
+**This module is Radzen, the diagnostic screens are MudBlazor.** They have nothing in common at
+the markup level. A product lookup here is a `div.rz-dropdown` whose real input is hidden behind
+`rz-helper-hidden-accessible`; `getByRole('combobox')` finds nothing. The lookup is also
+*server-backed and does not search as you type* — it waits for the magnifier — so reading its
+grid straight after typing reads the previous query's rows. `ReagentLookup` in
+[pages/ReagentPage.ts](pages/ReagentPage.ts) wraps both facts.
+
+**The grids paint eight to twelve seconds after the screen does,** and until then they are not
+merely empty but *stably* empty — so `settledCount` settles on zero and the test passes having
+checked nothing. `ReagentPage.rowCount` waits for the first row before settling, which is the
+difference between a dashboard test and a dashboard-shaped test that always passes.
+
+**The pickers fill even later, and the placeholder arrives first.** On Transfer Indent the real
+options land about fifteen seconds in. Waiting for "an option" therefore gets "Select Store" and
+nothing else, which a test quite reasonably discards as a placeholder before reporting that the
+screen offers no stores at all. `ReagentPage.optionsOf` waits for a non-placeholder option.
+
+**There is no Add button on the indent form.** A product and a quantity become a line when
+**Enter** is pressed in the Quantity box, and nothing on the screen says so (`RM_B_09`).
+
+### Known defects
+
+Seven tests are marked `test.fail` — `RM_NAV_03`, `RM_MST_05`, `RM_STK_05`, `RM_STK_07`,
+`RM_PRC_09` and `RM_ACC_03` (twice, once per role) — so the suite is green while the defect
+stands and turns red when it is fixed. The write-up, with evidence and screenshots, is
+[bug-report/reagent-management-findings.md](bug-report/reagent-management-findings.md) —
+`npm run bug-report:reagent` prints it to PDF. The two worth knowing before reading any stock
+assertion:
+
+- **`RM_B_01`** — Reagent Stock Dashboard dates a multi-batch item by the batch that expires
+  **last**, so reagent a month from expiry is shown as "in 29 months" and is missing from the
+  "Expiring ≤6 months" list the lab reorders from.
+- **`RM_B_02`** — that dashboard and the Sub-store Dashboard price the same item in the same
+  store differently: ৳63,714.00 against ৳61,802.20 a unit on the same 6.98 boxes.
+- **`RM_B_12`** — the Supplier master is served to roles whose menu withholds it, while every
+  other withheld screen answers "Access Denied".
 
 ---
 

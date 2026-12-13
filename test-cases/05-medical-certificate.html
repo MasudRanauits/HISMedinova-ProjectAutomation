@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Medical certificate — test cases</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.55 "Segoe UI", system-ui, sans-serif; color: #101828; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 10px; }
+  h2 { font-size: 14pt; margin: 26px 0 10px; padding-bottom: 5px; border-bottom: 2px solid #101828;
+       break-after: avoid; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; break-after: avoid; page-break-after: avoid; }
+  h4 { font-size: 9.5pt; margin: 10px 0 3px; text-transform: uppercase; letter-spacing: .05em; color: #475467; }
+  p { margin: 0 0 8px; }
+  a { color: #175cd3; text-decoration: none; }
+  code { font-family: Consolas, monospace; font-size: .9em; background: #f2f4f7; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 9pt; line-height: 1.45; background: #f9fafb;
+        border: 1px solid #eaecf0; border-left: 3px solid #475467; border-radius: 4px;
+        padding: 9px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+        break-inside: avoid; page-break-inside: avoid; margin: 0 0 10px; }
+  blockquote { margin: 0 0 10px; padding: 8px 12px; background: #fef3f2; border-left: 3px solid #b42318;
+               color: #101828; font-size: 10pt; break-inside: avoid; }
+  .id { font-family: Consolas, monospace; background: #101828; color: #fff; padding: 1px 7px;
+        border-radius: 3px; font-size: 10pt; margin-right: 8px; }
+  .sev { color: #fff; font-size: 8.5pt; padding: 2px 8px; border-radius: 10px;
+         text-transform: uppercase; letter-spacing: .04em; }
+  table { border-collapse: collapse; width: 100%; font-size: 10pt; margin: 0 0 12px;
+          break-inside: avoid; page-break-inside: avoid; }
+  th { text-align: left; border-bottom: 1.5px solid #101828; padding: 5px 6px; font-size: 9.5pt;
+       text-transform: uppercase; letter-spacing: .04em; color: #475467; }
+  td { border-top: 1px solid #eaecf0; padding: 5px 6px; vertical-align: top; }
+  table.pairs td:first-child { width: 120px; color: #475467; }
+  ul, ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin-bottom: 5px; }
+  hr { border: 0; border-top: 1px solid #eaecf0; margin: 20px 0; }
+  figure { margin: 0 0 12px; break-inside: avoid; page-break-inside: avoid; }
+  img { max-width: 100%; max-height: 105mm; border: 1px solid #d0d5dd; border-radius: 4px;
+        display: block; }
+  figcaption { font-size: 9pt; color: #475467; margin-top: 4px; }
+  .missing { font-size: 9.5pt; color: #b54708; background: #fffaeb; border: 1px dashed #fec84b;
+             border-radius: 4px; padding: 8px 10px; }
+</style></head>
+<body>
+<h1>Medical certificate — test cases</h1>
+<blockquote>Change request <strong>10</strong>, in full. This is the largest item on the list and the only one that is a new module rather than a change to an existing screen, so <strong>every case here is pending development</strong>; they are written now so that they are ready the day a build is.</blockquote>
+<p><strong>What was asked, broken into the pieces that can each be tested</strong></p>
+<table class="grid"><thead><tr><th>#</th><th>Requirement</th></tr></thead><tbody><tr><td>a</td><td>Add an <code>isMedical</code> flag to the OPD package; the flag is chosen at package-create time as <strong>Has Certificate</strong></td></tr><tr><td>b</td><td>Separate dashboards for retail and corporate medical certificates</td></tr><tr><td>c</td><td>Dashboard columns: bill no., patient name, package name, client name (corporate), other relevant columns, and a certificate-preparation status (not done / done)</td></tr><tr><td>d</td><td>A button on the dashboard that opens template-based certificate creation</td></tr><tr><td>e</td><td>Certifying is done by a pre-assigned doctor id, drawn from the chamber practitioner list</td></tr><tr><td>f</td><td>The certifying doctor&#39;s digital signature appears on the certificate</td></tr><tr><td>g</td><td>After the doctor saves, only that doctor can edit it</td></tr><tr><td>h</td><td>A second user gets dashboard access <strong>for printing finalized certificates only</strong></td></tr><tr><td>i</td><td>MIS: certificate by bill, filter by OPD package (<code>isMedical</code>), and related reports</td></tr><tr><td>j</td><td>The chamber practitioner is the one who prepares the certificate</td></tr><tr><td>k</td><td>The template body is editable while the certificate is being created</td></tr></tbody></table>
+<p><strong>Accounts</strong> — <code>DrKazal02</code> (Chamber Practitioner — the certifying doctor), <code>Admin02</code> (Administrator), <code>Asmina02</code> (Officer (Billing)), <code>Navin02</code> (Asst. Manager (Corporate)), <code>Corporate02</code> (Corporate Report print — a fit for the print-only role in (h)), <code>Taj02</code> (Receptionist — the role that must be kept out).</p>
+<blockquote><strong>Blocked on an input</strong> — &quot;will provide template&quot;. The certificate template is not yet supplied, so MC-30 onward cannot be executed until it is. See <em>Open questions</em> in the <a href="README.md">index</a>.</blockquote>
+<hr>
+<h2>(a) The package flag</h2>
+<h3>MC-01 — &quot;Has Certificate&quot; is on the OPD package create form</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>OPD package → New</td></tr><tr><td><strong>Role</strong></td><td>Administrator (<code>Admin02</code>)</td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — a <strong>Has Certificate</strong> flag (<code>isMedical</code>) is present, labelled, defaulting to off.</p>
+<h3>MC-02 — The flag saves and reads back</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — create a package with the flag on, save, reopen it; create a second with it off.</p>
+<p><strong>Expected</strong> — each reopens in the state it was saved in.</p>
+<h3>MC-03 — Existing packages are unflagged</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Regression</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — every package created before this change reads as not-medical, and none of them starts generating certificates.</p>
+<h3>MC-04 — The flag can be turned on and off after creation</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — turn the flag on for an existing package; then turn it off for a package that already has certificates against it.</p>
+<p><strong>Expected</strong> — turning it on affects bills raised from then on. Turning it off is either refused while certificates exist, or allowed and leaves the existing certificates reachable — decide which, and record it. Certificates already signed must never be orphaned.</p>
+<h3>MC-05 — Billing a flagged package creates a certificate record</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — bill a patient for the flagged package and post the invoice.</p>
+<p><strong>Expected</strong> — one certificate record, status <strong>Not done</strong>, appears on the matching dashboard within the same working step. One per bill, not one per package line.</p>
+<h3>MC-06 — Billing an unflagged package creates nothing</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — no row on either dashboard.</p>
+<h3>MC-07 — Cancelling the bill withdraws the certificate</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — cancel a bill whose certificate is still Not done; then try the same where the certificate is already signed.</p>
+<p><strong>Expected</strong> — the unsigned one leaves the dashboard. The signed one is not deleted; it is marked against a cancelled bill and stays auditable.</p>
+<hr>
+<h2>(b, c) The two dashboards</h2>
+<h3>MC-08 — The retail dashboard lists retail bills only</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Medical Certificate dashboard (retail)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — on one date, a retail bill and a corporate bill, both for flagged packages.</p>
+<p><strong>Expected</strong> — the retail bill is listed; the corporate bill is not. (The same separation CR-5 asks for on the due screens — see <a href="02-due-dashboard-and-billing.md">02-due-dashboard-and-billing.md</a>.)</p>
+<h3>MC-09 — The corporate dashboard lists corporate bills only, with the client</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — the corporate bill is listed with the <strong>client / company name</strong> on the row; no retail bill appears.</p>
+<h3>MC-10 — Every required column is present and populated</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — bill no., bill date, UHID, patient name, age/sex, package name, certifying doctor, certificate status, and client name on the corporate dashboard. Each reads the same value as the bill it came from.</p>
+<h3>MC-11 — Status reads Not done before preparation</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — a freshly billed row reads <strong>Not done</strong>.</p>
+<h3>MC-12 — Status turns Done when the doctor saves</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — prepare and save the certificate as <code>DrKazal02</code>, then re-query the dashboard.</p>
+<p><strong>Expected</strong> — the row reads <strong>Done</strong>, with the doctor&#39;s name and the date-time of the signature. If there is an intermediate draft state, it is a third value, distinguishable from both.</p>
+<h3>MC-13 — The dashboards filter</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — filter by date range, bill no., patient name/UHID, package, status, certifying doctor, and (corporate) client.</p>
+<p><strong>Expected</strong> — each narrows correctly; combinations AND; a no-match search shows an empty state, not the previous rows.</p>
+<h3>MC-14 — Counts and totals are right</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — any Done / Not done counts on the screen match the rows beneath them, and retail + corporate equals the total for the range.</p>
+<hr>
+<h2>(d, k) Creating the certificate from the dashboard</h2>
+<h3>MC-15 — The dashboard button opens the certificate for that bill</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — press Prepare / Create on a Not-done row.</p>
+<p><strong>Expected</strong> — the certificate screen opens for <strong>that</strong> bill, prefilled: patient name, UHID, age/sex, bill no., bill date, package name, and (corporate) client. Nothing retyped by hand, and no other bill&#39;s data in sight.</p>
+<h3>MC-16 — The template body loads</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — the supplied template renders with its placeholders already substituted, not shown as <code>{{patientName}}</code>.</p>
+<h3>MC-17 — The template body can be edited before saving</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — edit the body text, add a line, remove one, and save.</p>
+<p><strong>Expected</strong> — the edits persist and print. Formatting the editor offers (bold, lists, line breaks) survives the round trip to the printed certificate.</p>
+<h3>MC-18 — A certificate can be saved as a draft and resumed</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — edit the body, save as draft, leave the screen, reopen it.</p>
+<p><strong>Expected</strong> — the edits are there. The dashboard shows the row as not yet Done, and the draft is not printable by the print-only user (see MC-27).</p>
+<h3>MC-19 — Mandatory fields are enforced</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — try to finalize with an empty body, and with no certifying doctor.</p>
+<p><strong>Expected</strong> — refused, each with a message naming the field.</p>
+<h3>MC-20 — One bill has one certificate</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — press Prepare twice on the same row, and open the same bill in two tabs and save in both.</p>
+<p><strong>Expected</strong> — one certificate. The second save either updates the first or is refused as already certified; it never creates a duplicate with its own number.</p>
+<h3>MC-21 — The certificate carries its own number</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — a unique certificate number, in sequence, shown on the dashboard, on the screen and on the print, and never reissued.</p>
+<hr>
+<h2>(e, f, j) The certifying doctor and the signature</h2>
+<h3>MC-22 — The doctor picker lists chamber practitioners only</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — open the certifying doctor picker.</p>
+<p><strong>Expected</strong> — only doctors on the chamber practitioner list are offered. A consultant who is not a chamber practitioner is absent, and cannot be forced in by a replayed request.</p>
+<h3>MC-23 — The pre-assigned doctor is defaulted</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — a doctor id pre-assigned for medical certificates (per package, per branch, or globally — see <em>Open questions</em>).</p>
+<p><strong>Expected</strong> — that doctor is filled in when the certificate opens.</p>
+<h3>MC-24 — Only the doctor can certify</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Type</strong></td><td>Negative, security</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — open a certificate as <code>Admin02</code> and as <code>Taj02</code> and try to finalize it.</p>
+<p><strong>Expected</strong> — refused, in the UI and against a replayed request. Preparation may be allowed to a non-doctor if that is the design, but the <strong>certification</strong> is the doctor&#39;s act.</p>
+<h3>MC-25 — The digital signature prints</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — finalize as <code>DrKazal02</code> and print.</p>
+<p><strong>Expected</strong> — the doctor&#39;s stored signature image renders in its place, at the right size, above the doctor&#39;s name, degrees, registration number and designation. Not a broken image, and not a blank box.</p>
+<h3>MC-26 — A doctor with no signature on file cannot finalize</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — refused with a message saying the signature is missing, rather than a certificate printed with an empty signature line.</p>
+<h3>MC-27 — The signature is the signing doctor&#39;s</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — finalize two certificates as two different chamber practitioners.</p>
+<p><strong>Expected</strong> — each carries its own doctor&#39;s signature and credentials. A cached signature from the previous certificate is the defect.</p>
+<hr>
+<h2>(g, h) Who may edit, and who may only print</h2>
+<h3>MC-28 — After the doctor saves, only that doctor can edit</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Type</strong></td><td>Negative, security</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — finalize as <code>DrKazal02</code>, then try to edit as a second chamber practitioner, as <code>Admin02</code>, and as <code>Taj02</code> — by button and by direct URL.</p>
+<p><strong>Expected</strong> — all three are read-only and every save attempt is refused server-side.</p>
+<h3>MC-29 — The signing doctor can edit afterwards</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — reopen a finalized certificate as <code>DrKazal02</code>, change a line, save.</p>
+<p><strong>Expected</strong> — the edit takes, the certificate keeps its number, and the change is versioned: who, when, and what it said before. A certificate that can be silently rewritten after being handed to a patient is the risk here.</p>
+<h3>MC-30 — The print-only user can open the dashboard and print finalized certificates</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — sign in as the print-only account (<code>Corporate02</code> or whichever is assigned) and print a Done certificate.</p>
+<p><strong>Expected</strong> — the dashboard opens, the certificate prints exactly as the doctor finalized it.</p>
+<h3>MC-31 — The print-only user can do nothing else</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Type</strong></td><td>Negative, security</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — as that user, try to press Prepare, edit a body, change the doctor, or finalize — by button and by direct URL.</p>
+<p><strong>Expected</strong> — no such control is offered, and every attempt reaching the server is refused.</p>
+<h3>MC-32 — A not-done certificate cannot be printed</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — as the print-only user, try to print a Not-done row and a draft.</p>
+<p><strong>Expected</strong> — refused. An unsigned certificate must not leave the building, even unsigned.</p>
+<h3>MC-33 — Unrelated roles cannot reach the module at all</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Negative, security</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr><tr><td><strong>Automation</strong></td><td>Mirrors <code>tests/Re-agent/reagent-access.spec.ts</code>, which already checks menu <strong>and</strong> URL per role</td></tr></tbody></table>
+<p><strong>Steps</strong> — as <code>Swapon02</code> (Medical Technologist) and <code>Jahangir02</code> (Sample Collector), look for the menu entry and then ask for the dashboard URL directly.</p>
+<p><strong>Expected</strong> — not in the menu, and Access Denied by URL. (The reagent suite found screens reachable by URL that the menu hid — the same check belongs here.)</p>
+<hr>
+<h2>(i) Printing and MIS</h2>
+<h3>MC-34 — The printed certificate matches the template</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Manual until the template is supplied</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — letterhead, title, body, patient block, bill no., certificate no., date of issue, signature block — all where the supplied template puts them, on the paper size it specifies.</p>
+<h3>MC-35 — A reprint is identical and is recorded</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — the reprint is the same document; who reprinted it and when is logged. If the design calls for a DUPLICATE mark on reprints, it appears.</p>
+<h3>MC-36 — MIS: certificates by bill</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — a report listing certificates with their bill no., date, patient, package, doctor and status, for a date range; the rows reconcile with the two dashboards.</p>
+<h3>MC-37 — MIS: filter by OPD package (<code>isMedical</code>)</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — filtering to medical packages returns only bills carrying a flagged package; filtering to one named package returns only that one.</p>
+<h3>MC-38 — MIS: retail / corporate and done / not-done splits</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — counts by retail vs corporate and by Done vs Not done, each reconciling to the dashboards for the same range, with the corporate side breaking down by client.</p>
+<h3>MC-39 — The full audit trail is readable</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Expected</strong> — for one certificate: who prepared it, who certified it and when, every post-save edit, and every print and reprint with the user behind it.</p>
+<h3>MC-40 — End-to-end, in one pass</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Type</strong></td><td>End-to-end</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr><tr><td><strong>Automation</strong></td><td>Candidate for a new project in <a href="../playwright.config.ts">playwright.config.ts</a>, chained like the diagnostic round trip</td></tr></tbody></table>
+<p><strong>Steps</strong> — create a flagged package → bill it retail → the row appears Not done → the chamber practitioner prepares, edits the body and finalizes with a signature → status Done → the print-only user prints it → it appears on the MIS → the doctor edits it once and the edit is versioned. Then the same again on a corporate bill with a client.</p>
+<p><strong>Expected</strong> — every step as described above, with nothing retyped between them and no other patient&#39;s data appearing anywhere in the chain.</p>
+</body></html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Inter-branch sample management — test cases</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.55 "Segoe UI", system-ui, sans-serif; color: #101828; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 10px; }
+  h2 { font-size: 14pt; margin: 26px 0 10px; padding-bottom: 5px; border-bottom: 2px solid #101828;
+       break-after: avoid; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; break-after: avoid; page-break-after: avoid; }
+  h4 { font-size: 9.5pt; margin: 10px 0 3px; text-transform: uppercase; letter-spacing: .05em; color: #475467; }
+  p { margin: 0 0 8px; }
+  a { color: #175cd3; text-decoration: none; }
+  code { font-family: Consolas, monospace; font-size: .9em; background: #f2f4f7; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 9pt; line-height: 1.45; background: #f9fafb;
+        border: 1px solid #eaecf0; border-left: 3px solid #475467; border-radius: 4px;
+        padding: 9px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+        break-inside: avoid; page-break-inside: avoid; margin: 0 0 10px; }
+  blockquote { margin: 0 0 10px; padding: 8px 12px; background: #fef3f2; border-left: 3px solid #b42318;
+               color: #101828; font-size: 10pt; break-inside: avoid; }
+  .id { font-family: Consolas, monospace; background: #101828; color: #fff; padding: 1px 7px;
+        border-radius: 3px; font-size: 10pt; margin-right: 8px; }
+  .sev { color: #fff; font-size: 8.5pt; padding: 2px 8px; border-radius: 10px;
+         text-transform: uppercase; letter-spacing: .04em; }
+  table { border-collapse: collapse; width: 100%; font-size: 10pt; margin: 0 0 12px;
+          break-inside: avoid; page-break-inside: avoid; }
+  th { text-align: left; border-bottom: 1.5px solid #101828; padding: 5px 6px; font-size: 9.5pt;
+       text-transform: uppercase; letter-spacing: .04em; color: #475467; }
+  td { border-top: 1px solid #eaecf0; padding: 5px 6px; vertical-align: top; }
+  table.pairs td:first-child { width: 120px; color: #475467; }
+  ul, ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin-bottom: 5px; }
+  hr { border: 0; border-top: 1px solid #eaecf0; margin: 20px 0; }
+  figure { margin: 0 0 12px; break-inside: avoid; page-break-inside: avoid; }
+  img { max-width: 100%; max-height: 105mm; border: 1px solid #d0d5dd; border-radius: 4px;
+        display: block; }
+  figcaption { font-size: 9pt; color: #475467; margin-top: 4px; }
+  .missing { font-size: 9.5pt; color: #b54708; background: #fffaeb; border: 1px dashed #fec84b;
+             border-radius: 4px; padding: 8px 10px; }
+</style></head>
+<body>
+<h1>Inter-branch sample management — test cases</h1>
+<blockquote>Change requests <strong>1</strong>, <strong>2</strong>, <strong>3</strong> and <strong>13</strong>. Screens: Sample Collection → Sample Dispatch → <strong>Inter Branch Sample Acknowledgement</strong> → LAB Result Entry → Microbiology Report (<code>/diagnostic/cs-report</code>) → Lab Result Finalization.</blockquote>
+<p>A sample billed at one branch is collected there, dispatched to the branch that owns the analyser, acknowledged by that branch&#39;s lab, and only then worked on. Every case below sits on that chain. The existing automation for the single-branch version of it is <a href="../tests/diagnostic/sample-acknowledgement.spec.ts">sample-acknowledgement.spec.ts</a> and <a href="../tests/diagnostic/microbiology-report.spec.ts">microbiology-report.spec.ts</a>; where a case can extend one of those rather than start a new spec, it says so.</p>
+<p><strong>Accounts</strong> — <code>Sazzad02</code> (Sample Acknowledgement), <code>Jahangir02</code> (Sample Collector), <code>Swapon02</code> (Medical Technologist (Lab)), <code>Sazia02</code> (Pathologist), <code>Admin02</code> (Administrator).</p>
+<hr>
+<h2>CR-1 — Electrophoresis (EAI) must be acknowledgeable by hand</h2>
+<p><strong>What was asked</strong> — the Electrophoresis EAI test should be able to be acknowledged manually. Today it is not, so the sample reaches the lab and the chain stops there: result entry will not open a test whose sample the lab has never received.</p>
+<h3>IBS-01 — An EAI sample reaches the inter-branch acknowledgement list</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Diagnostic → Inter Branch Sample Acknowledgement</td></tr><tr><td><strong>Role</strong></td><td>Sample Acknowledgement (<code>Sazzad02</code>)</td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr><tr><td><strong>Automation</strong></td><td>Extends <code>sample-acknowledgement.spec.ts</code></td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — an invoice at branch A carrying an Electrophoresis (EAI) test, its sample collected and dispatched to branch B with a named carrier.</p>
+<p><strong>Steps</strong></p>
+<ol><li>Sign in at branch B and open Inter Branch Sample Acknowledgement.</li><li>Filter by the dispatch date and the sending branch.</li><li>Find the invoice number.</li></ol>
+<p><strong>Expected</strong></p>
+<ul><li>The invoice is listed, and the EAI test is one of its rows — not silently dropped the way a non-acknowledgeable test is today.</li><li>The row carries sample id / lab no, test name, sending branch, dispatch date and carrier.</li></ul>
+<h3>IBS-02 — The EAI row can be ticked and acknowledged</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr><tr><td><strong>Automation</strong></td><td>Extends <code>sample-acknowledgement.spec.ts</code></td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — IBS-01 passed; the EAI row is visible and unacknowledged.</p>
+<p><strong>Steps</strong></p>
+<ol><li>Tick the EAI row&#39;s checkbox.</li><li>Press <strong>Acknowledge</strong> / <strong>Receive</strong>.</li><li>Read the confirmation.</li></ol>
+<p><strong>Expected</strong></p>
+<ul><li>The tick takes and stays ticked — it does not clear itself on the Blazor re-render.</li><li>A success message names what was received.</li><li>The row leaves the pending list on the next query of the same filter.</li></ul>
+<h3>IBS-03 — The acknowledgement is recorded against a person and a time</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr><tr><td><strong>Automation</strong></td><td>Manual first, then assertable</td></tr></tbody></table>
+<p><strong>Steps</strong></p>
+<ol><li>Acknowledge the EAI sample as <code>Sazzad02</code>.</li><li>Re-query the invoice on the received view.</li></ol>
+<p><strong>Expected</strong></p>
+<ul><li>Received by shows <code>Sazzad02</code>; received date-time is the moment of the click, in server time, not the browser&#39;s; receiving branch is B.</li><li>The printed acknowledgement slip carries the same three values.</li></ul>
+<h3>IBS-04 — An EAI sample that was never dispatched cannot be acknowledged</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong></p>
+<ol><li>Bill and collect an EAI test but do <strong>not</strong> dispatch it.</li><li>Open Inter Branch Sample Acknowledgement at branch B and search the invoice.</li></ol>
+<p><strong>Expected</strong></p>
+<ul><li>The invoice is not listed, or the EAI row is listed disabled with a reason.</li><li>Acknowledging it by replaying the request directly is refused server-side, not merely hidden.</li></ul>
+<h3>IBS-05 — Acknowledging EAI twice is refused</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong></p>
+<ol><li>Acknowledge the EAI sample.</li><li>In a second tab still showing it pending, press Acknowledge again.</li></ol>
+<p><strong>Expected</strong> — refused with &quot;already received&quot;. No second audit row, no duplicate lab number, no change to the first receipt&#39;s time.</p>
+<h3>IBS-06 — EAI behaves like any other manually acknowledged test</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Regression</td></tr><tr><td><strong>Build status</strong></td><td>Pending development</td></tr></tbody></table>
+<p><strong>Steps</strong> — on one invoice, dispatch an EAI test and an ordinary biochemistry test together, and acknowledge both in one press.</p>
+<p><strong>Expected</strong></p>
+<ul><li>Both are received in one transaction; neither half-commits if the other fails.</li><li>The single-branch acknowledgement flow (<code>5-acknowledge</code>) is unaffected.</li></ul>
+<hr>
+<h2>CR-2 — Referred by doctor is missing from the inter-branch Microbiology report</h2>
+<p><strong>What was asked</strong> — the inter-branch Microbiology report does not print the referring doctor. The same report printed within one branch does.</p>
+<h3>IBS-07 — Referred by doctor prints on an inter-branch microbiology report</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Microbiology Report (<code>/diagnostic/cs-report</code>), print</td></tr><tr><td><strong>Role</strong></td><td>Pathologist (<code>Sazia02</code>)</td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed — screen exists, defect</td></tr><tr><td><strong>Automation</strong></td><td>Extends <code>microbiology-report.spec.ts</code>, which already reads its printed PDF back</td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — an invoice raised at branch A <strong>with a named referring doctor</strong>, its culture sample dispatched to and acknowledged at branch B, results entered there.</p>
+<p><strong>Steps</strong></p>
+<ol><li>Open the Microbiology Report for that invoice at branch B.</li><li>Press Print and read the PDF.</li></ol>
+<p><strong>Expected</strong></p>
+<ul><li>The header carries <strong>Referred by</strong> with the doctor named on the branch A invoice.</li><li>The name matches the invoice exactly — title (<code>Dr.</code>) and degrees as stored.</li></ul>
+<h3>IBS-08 — The on-screen preview and the printed PDF agree</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — read Referred by on screen, then from the printed PDF.</p>
+<p><strong>Expected</strong> — identical. Right on screen and blank on paper is the failure this case is for.</p>
+<h3>IBS-09 — A bill with no referring doctor prints the agreed placeholder</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Boundary</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — an inter-branch invoice raised with no doctor, or with <strong>Self</strong>.</p>
+<p><strong>Expected</strong> — the agreed placeholder (<code>Self</code> / <code>--</code>) prints, not an empty label, and not the previous patient&#39;s doctor left behind by the re-render.</p>
+<h3>IBS-10 — The same-branch microbiology report still shows the doctor</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Regression</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr><tr><td><strong>Automation</strong></td><td>Already covered by <code>9-cs-report</code> — re-run it after the fix</td></tr></tbody></table>
+<p><strong>Expected</strong> — the inter-branch fix does not disturb the single-branch report the suite already prints and reads back.</p>
+<h3>IBS-11 — Referred by doctor carries through every print route</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — print the same report from (a) the report screen, (b) Lab Report Published Group Wise, (c) Report Delivery, (d) a reprint from the delivery row.</p>
+<p><strong>Expected</strong> — all four carry the same Referred by value.</p>
+<hr>
+<h2>CR-3 — A microbiology report can be finalized before the sample is acknowledged</h2>
+<p><strong>What was asked</strong> — a Microbiology report can be finalized even when the inter-branch sample acknowledgement never happened. It must not be.</p>
+<blockquote><strong>Related</strong> — the suite already records a neighbouring defect: <code>7b-unpublished</code> (<a href="../tests/diagnostic/lab-report-unpublished.spec.ts">lab-report-unpublished.spec.ts</a>) is marked <code>test.fail</code> because this build publishes a report nobody has signed off. The two are likely the same missing gate read from two ends. Check them together.</blockquote>
+<h3>IBS-12 — Finalize is refused while the sample is unacknowledged</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Microbiology Report → Finalize</td></tr><tr><td><strong>Role</strong></td><td>Pathologist (<code>Sazia02</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High — blocker</strong></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Changed — defect</td></tr><tr><td><strong>Automation</strong></td><td>New case in <code>microbiology-report.spec.ts</code></td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — an inter-branch culture sample dispatched to branch B and <strong>not</strong> acknowledged there.</p>
+<p><strong>Steps</strong></p>
+<ol><li>Open the Microbiology Report for that invoice.</li><li>Fill the report and press <strong>Finalize</strong>.</li></ol>
+<p><strong>Expected</strong></p>
+<ul><li>Refused, with a message naming the missing acknowledgement.</li><li>Status stays unfinalized.</li><li>It does <strong>not</strong> appear on Lab Report Published Group Wise or Report Delivery.</li></ul>
+<h3>IBS-13 — Result entry itself is refused before acknowledgement</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — the unacknowledged invoice is not offered on the microbiology / result entry pending list at all. The gate belongs upstream of Finalize, not only on it.</p>
+<h3>IBS-14 — The refusal holds against a replayed request</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Negative, security</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — reach the finalize action by URL, or re-send the finalize request after the button has been hidden.</p>
+<p><strong>Expected</strong> — the server refuses. A disabled button is not the control.</p>
+<h3>IBS-15 — Finalize succeeds once the sample is acknowledged</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Positive counterpart</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr><tr><td><strong>Automation</strong></td><td>Extends <code>microbiology-report.spec.ts</code></td></tr></tbody></table>
+<p><strong>Steps</strong> — acknowledge the culture sample at branch B, enter results, Save, then Finalize.</p>
+<p><strong>Expected</strong> — the report finalizes, reaches Lab Report Published Group Wise with a row per test group, and becomes deliverable. The gate blocks only what it should.</p>
+<h3>IBS-16 — The same gate applies to non-microbiology reports</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Consistency</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — an ordinary pathology report on an unacknowledged inter-branch sample is also refused at Finalize. If the gate is deliberately microbiology-only, record that decision and close this case as &quot;by design&quot;.</p>
+<hr>
+<h2>CR-13 — Acknowledgement and result entry are both misbehaving inter-branch</h2>
+<p><strong>What was asked</strong> — &quot;kichu shomossha hocche&quot;: problems are being seen, without one being named. These are the cases that go looking. Each one that fails becomes a defect of its own.</p>
+<h3>IBS-17 — The acknowledgement list filters truthfully</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Built</td></tr><tr><td><strong>Automation</strong></td><td>Extends <code>sample-acknowledgement.spec.ts</code></td></tr></tbody></table>
+<p><strong>Steps</strong> — filter by date range, by sending branch, and by invoice number, each alone and then together.</p>
+<p><strong>Expected</strong></p>
+<ul><li>Only matching rows return; other branches and other dates never appear.</li><li>Changing a filter re-queries — the grid is not the previous filter&#39;s rows left on screen. (The suite&#39;s own note on this is in the README under <em>&quot;Changing a filter is a query, so ask again rather than wait longer&quot;</em>.)</li><li>A filter with no match shows an empty state, not the last result set.</li></ul>
+<h3>IBS-18 — A partly acknowledged invoice reports the right counts</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Built</td></tr><tr><td><strong>Automation</strong></td><td>Extends <code>sample-acknowledgement.spec.ts</code>, which already receives in two batches</td></tr></tbody></table>
+<p><strong>Steps</strong> — acknowledge three of an invoice&#39;s five dispatched samples, then re-query it.</p>
+<p><strong>Expected</strong> — two rows remain pending, three are gone, and any &quot;received / total&quot; reads 3 / 5 — not 5 / 5, not 0 / 5.</p>
+<h3>IBS-19 — An acknowledged sample reaches the receiving branch&#39;s result entry</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Built</td></tr></tbody></table>
+<p><strong>Expected</strong> — the invoice appears on branch B&#39;s LAB Result Entry pending list immediately after acknowledgement, under branch B, with UHID, name, age and sex carried from branch A unchanged.</p>
+<h3>IBS-20 — Results entered at B are saved against the right invoice and branch</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Built</td></tr></tbody></table>
+<p><strong>Steps</strong> — enter every result at branch B, name a technologist, Save, then find the invoice again under Done.</p>
+<p><strong>Expected</strong></p>
+<ul><li>Values persist exactly as typed, decimals and reference-range placeholders included.</li><li>The report shows the <strong>billing</strong> branch&#39;s letterhead and the <strong>performing</strong> branch where the layout calls for it; neither is substituted for the other.</li></ul>
+<h3>IBS-21 — Two users cannot acknowledge the same sample at once</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Concurrency</td></tr><tr><td><strong>Build status</strong></td><td>Built</td></tr></tbody></table>
+<p><strong>Steps</strong> — open the pending list in two sessions, tick the same row in both, press Acknowledge in each.</p>
+<p><strong>Expected</strong> — the first wins, the second is told it is already received, one audit row exists.</p>
+<h3>IBS-22 — A sample cannot be acknowledged back at the sending branch</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Negative</td></tr><tr><td><strong>Build status</strong></td><td>Built</td></tr></tbody></table>
+<p><strong>Expected</strong> — branch A&#39;s acknowledgement screen does not list a sample it dispatched to B, and refuses it if reached directly.</p>
+<h3>IBS-23 — Cancelling a dispatched test withdraws it from the pending list</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Built</td></tr></tbody></table>
+<p><strong>Steps</strong> — raise and approve a cancellation for a test already dispatched to B (<code>11-cancel</code> covers the request/approve pair).</p>
+<p><strong>Expected</strong> — the test leaves branch B&#39;s pending acknowledgement list and cannot have results entered against it.</p>
+</body></html>

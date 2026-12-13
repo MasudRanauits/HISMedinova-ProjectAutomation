@@ -1,0 +1,31 @@
+{
+  "_note": "Data for tests/Re-agent. Everything here is a *preference*, not a requirement: each page object falls through to whatever the server is actually offering when the named store, product or supplier is not there, so the suite still runs against a server whose masters differ. The suite reports what it fell through to.",
+
+  "store": {
+    "_note": "The store the dashboards and the indent work against. Matched loosely — 'Dhanmondi' finds 'Dhanmondi Branch Re-agent Store'.",
+    "preferred": "Dhanmondi",
+    "indentTo": "Dhanmondi",
+    "department": "Reagent",
+    "priority": "Routine"
+  },
+
+  "product": {
+    "_note": "What the product lookup is asked for. 'match' narrows the candidates: a one-word query here offers an analyser reagent and a jar of laboratory salt side by side, and the suite should be able to say which it took.",
+    "query": "sodium",
+    "match": "Sodium",
+    "quantity": 1
+  },
+
+  "masters": {
+    "_note": "Used only when REAGENT_CREATE_MASTERS=1. The suffix is appended so a created record can be told apart from real master data and from the previous run's.",
+    "groupName": "QA Automation Group",
+    "brandName": "QA Automation Brand",
+    "supplierName": "QA Automation Supplier"
+  },
+
+  "dashboards": {
+    "_note": "The chip labels the stock dashboards draw, in the order they draw them. RM_STK_02 holds the app to these.",
+    "chips": ["All", "In stock", "Low (≤2)", "Expiring ≤6 months", "Out of stock"],
+    "stockDashboardExtraChip": "Sale price missing"
+  }
+}

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pharmacy — Profit Statement — test cases</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.55 "Segoe UI", system-ui, sans-serif; color: #101828; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 10px; }
+  h2 { font-size: 14pt; margin: 26px 0 10px; padding-bottom: 5px; border-bottom: 2px solid #101828;
+       break-after: avoid; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; break-after: avoid; page-break-after: avoid; }
+  h4 { font-size: 9.5pt; margin: 10px 0 3px; text-transform: uppercase; letter-spacing: .05em; color: #475467; }
+  p { margin: 0 0 8px; }
+  a { color: #175cd3; text-decoration: none; }
+  code { font-family: Consolas, monospace; font-size: .9em; background: #f2f4f7; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 9pt; line-height: 1.45; background: #f9fafb;
+        border: 1px solid #eaecf0; border-left: 3px solid #475467; border-radius: 4px;
+        padding: 9px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+        break-inside: avoid; page-break-inside: avoid; margin: 0 0 10px; }
+  blockquote { margin: 0 0 10px; padding: 8px 12px; background: #fef3f2; border-left: 3px solid #b42318;
+               color: #101828; font-size: 10pt; break-inside: avoid; }
+  .id { font-family: Consolas, monospace; background: #101828; color: #fff; padding: 1px 7px;
+        border-radius: 3px; font-size: 10pt; margin-right: 8px; }
+  .sev { color: #fff; font-size: 8.5pt; padding: 2px 8px; border-radius: 10px;
+         text-transform: uppercase; letter-spacing: .04em; }
+  table { border-collapse: collapse; width: 100%; font-size: 10pt; margin: 0 0 12px;
+          break-inside: avoid; page-break-inside: avoid; }
+  th { text-align: left; border-bottom: 1.5px solid #101828; padding: 5px 6px; font-size: 9.5pt;
+       text-transform: uppercase; letter-spacing: .04em; color: #475467; }
+  td { border-top: 1px solid #eaecf0; padding: 5px 6px; vertical-align: top; }
+  table.pairs td:first-child { width: 120px; color: #475467; }
+  ul, ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin-bottom: 5px; }
+  hr { border: 0; border-top: 1px solid #eaecf0; margin: 20px 0; }
+  figure { margin: 0 0 12px; break-inside: avoid; page-break-inside: avoid; }
+  img { max-width: 100%; max-height: 105mm; border: 1px solid #d0d5dd; border-radius: 4px;
+        display: block; }
+  figcaption { font-size: 9pt; color: #475467; margin-top: 4px; }
+  .missing { font-size: 9.5pt; color: #b54708; background: #fffaeb; border: 1px dashed #fec84b;
+             border-radius: 4px; padding: 8px 10px; }
+</style></head>
+<body>
+<h1>Pharmacy — Profit Statement — test cases</h1>
+<blockquote>Change request <strong>4</strong>. Screen: Pharmacy → Profit Statement.</blockquote>
+<p><strong>What was asked</strong> — the quantity on the Profit Statement has gone negative.</p>
+<p>A negative quantity on a profit report is one of three things: a return or a cancellation being subtracted twice, a sign carried over from a stock adjustment, or an opening/closing figure being reported where a movement was meant. The cases below separate them, so the defect report can name which it is rather than only that the number is wrong.</p>
+<p><strong>Accounts</strong> — <code>Monirul02</code> (Pharmacist), <code>Shovon02</code> (Pharmacy Incharge), <code>Mitu02</code> (Account Officer), <code>Admin02</code> (Administrator).</p>
+<blockquote>The pharmacy module is not automated in this repository. Every case here is manual for now; the ones marked <strong>Automatable</strong> are worth a spec if the module is taken on later.</blockquote>
+<hr>
+<h3>PHM-01 — A plain sale reports a positive quantity</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Changed — defect</td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — a clean date with no sales on it.</p>
+<p><strong>Steps</strong></p>
+<ol><li>Sell 10 units of one item, with no return and no cancellation.</li><li>Open the Profit Statement for that date and that item.</li></ol>
+<p><strong>Expected</strong> — quantity 10, positive. Sale value, cost value and profit all consistent with it.</p>
+<h3>PHM-02 — A sale followed by a part return nets correctly</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — sell 10 units, return 3, then read the statement.</p>
+<p><strong>Expected</strong> — net quantity <strong>7</strong>, not −3 and not 13. Profit is computed on the 7 that stayed sold.</p>
+<h3>PHM-03 — A full return nets to zero, not to a negative</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Type</strong></td><td>Boundary</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — sell 10 units and return all 10 on the same date.</p>
+<p><strong>Expected</strong> — quantity 0 and profit 0, or the item absent from the statement. Reading −10 is the reported defect in its clearest form.</p>
+<h3>PHM-04 — A return against a <em>previous</em> date&#39;s sale is attributed as agreed</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — sell 10 units on day 1; return 4 on day 2. Read day 1, day 2, and day 1–2 together.</p>
+<p><strong>Expected</strong> — one stated rule, applied consistently. Either the return lands on day 2 (so day 2 can legitimately show −4, and the screen labels it as a return rather than a sale), or it is written back to day 1. The two-day range must total 6 either way. <strong>If a negative is legitimate here, that is the answer to CR-4</strong> — and the fix is a labelled return column rather than a negative sale quantity.</p>
+<h3>PHM-05 — A cancelled sale is removed, not subtracted twice</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — sell 10 units, cancel the whole invoice, read the statement.</p>
+<p><strong>Expected</strong> — quantity 0. A cancellation that both removes the sale row <em>and</em> posts a reversal is exactly how −10 appears.</p>
+<h3>PHM-06 — Stock adjustments stay out of the profit statement</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — post a negative stock adjustment (damage, expiry write-off) for an item, then read the statement.</p>
+<p><strong>Expected</strong> — the statement&#39;s quantity is unchanged: it reports what was <strong>sold</strong>, not what left the shelf. An adjustment leaking into it is the second likely cause.</p>
+<h3>PHM-07 — The statement agrees with the sales register</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Type</strong></td><td>Reconciliation</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — for one date and one item, compare the Profit Statement quantity with the sales register / item-wise sales report.</p>
+<p><strong>Expected</strong> — the same number. Where they differ, the difference is exactly the returns or cancellations, and that identifies the defect precisely.</p>
+<h3>PHM-08 — Totals equal the sum of the rows</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — the quantity total at the foot is the sum of the quantity column, and the profit total the sum of the profit column — including when some rows are negative. A total computed from absolute values hides the defect.</p>
+<h3>PHM-09 — Date range boundaries</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Boundary</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — a sale at 00:05 on the From date and one at 23:55 on the To date.</p>
+<p><strong>Expected</strong> — both included. Ranges are inclusive at both ends.</p>
+<h3>PHM-10 — Filters narrow the statement truthfully</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — filter by item, group, store/counter and user, each alone and combined.</p>
+<p><strong>Expected</strong> — each narrows its own dimension, combinations AND, and the totals move with the rows.</p>
+<h3>PHM-11 — Export and print match the screen</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — same rows, same quantities, same totals, same signs.</p>
+<h3>PHM-12 — An item with no sales is not listed as a negative</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Type</strong></td><td>Boundary</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Expected</strong> — absent, or listed with 0. Never a negative quantity on an item nobody sold.</p>
+<h3>PHM-13 — Free, discounted and zero-priced issues are handled</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — sell an item at a 100% discount, and issue a free sample if the module supports one.</p>
+<p><strong>Expected</strong> — the quantity is still positive; the profit may legitimately be negative (cost with no revenue) and the screen distinguishes a negative <strong>profit</strong> from a negative <strong>quantity</strong>.</p>
+</body></html>

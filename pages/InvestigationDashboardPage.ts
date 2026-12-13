@@ -404,16 +404,64 @@ export class InvestigationDashboardPage {
     }
   }
 
+  /**
+   * Where each column this page reads has got to, by the words in its header.
+   *
+   * Read rather than counted, because the grid grows columns. It was
+   *
+   *     BILL NO | ENTRY DATE | ENTRY TIME | FULL NAME | GENDER | MOBILE NO | USERNAME | STATUS
+   *
+   * and on 2026-12-10 it was
+   *
+   *     BILL NO | PET CT ID | ENTRY DATE | ENTRY TIME | FULL NAME | GENDER | MOBILE NO | USERNAME | STATUS | ACTIONS
+   *
+   * One column inserted second, and every field after it moved along one. A
+   * positional read does not fail when that happens — it quietly hands back
+   * the neighbouring column, so `mobile` came back "Male" and every lookup by
+   * mobile number found nothing. That is a far worse failure than a missing
+   * column, because it reads like the bill was never written.
+   */
+  private async columns(): Promise<Record<keyof PostedBill, number>> {
+    const headers = (await this.grid.locator('thead th').allInnerTexts()).map((h) =>
+      h.replace(/\s+/g, ' ').trim().toUpperCase(),
+    );
+    const at = (name: RegExp) => headers.findIndex((h) => name.test(h));
+
+    return {
+      billNo: at(/^BILL\s*NO/),
+      entryDate: at(/^ENTRY\s*DATE/),
+      entryTime: at(/^ENTRY\s*TIME/),
+      fullName: at(/^FULL\s*NAME/),
+      gender: at(/^GENDER/),
+      mobile: at(/^MOBILE\s*NO/),
+      username: at(/^USER\s*NAME/),
+      status: at(/^STATUS/),
+    };
+  }
+
   async rows(): Promise<PostedBill[]> {
     const rows = this.grid.locator('tbody tr');
+    const column = await this.columns();
     const out: PostedBill[] = [];
 
     for (let i = 0; i < (await rows.count()); i++) {
-      const cells = await rows.nth(i).locator('td').allInnerTexts();
-      const [billNo, entryDate, entryTime, fullName, gender, mobile, username, status] = cells.map((c) =>
+      const cells = (await rows.nth(i).locator('td').allInnerTexts()).map((c) =>
         c.replace(/\s+/g, ' ').trim(),
       );
-      out.push({ billNo, entryDate, entryTime, fullName, gender, mobile, username, status });
+      // A header this page does not recognise answers -1, which reads as ''
+      // rather than as the last cell — `at(-1)` would quietly return one.
+      const cell = (index: number) => (index >= 0 ? cells[index] ?? '' : '');
+
+      out.push({
+        billNo: cell(column.billNo),
+        entryDate: cell(column.entryDate),
+        entryTime: cell(column.entryTime),
+        fullName: cell(column.fullName),
+        gender: cell(column.gender),
+        mobile: cell(column.mobile),
+        username: cell(column.username),
+        status: cell(column.status),
+      });
     }
 
     return out;

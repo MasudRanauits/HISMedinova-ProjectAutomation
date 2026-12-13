@@ -57,3 +57,79 @@ export const ROUTES = {
   // different screen.
   labReportPublishedGroupWise: '/diagnosis/lab-report-published2',
 } as const;
+
+/**
+ * RE-AGENT MANAGEMENT, the module's thirty-eight screens.
+ *
+ * Read off the sidebar's own hrefs rather than guessed — several of them are
+ * misspelled in the app and two sit on a different path prefix altogether, so
+ * a route typed from the menu name will not resolve:
+ *
+ *   - "requisiontion" for requisition, in all four purchase requisition routes
+ *   - "acess" for access, in both store access routes
+ *   - "aknowledgement" for acknowledgement, in the indent and issue ones —
+ *     but "acknowledgement", spelled correctly, in the store return one
+ *   - "extionsion" for extension, in the ROL dashboard
+ *   - Transfer Indent Dashboard is served from `/reagent/pr-indent`, which
+ *     names neither a transfer nor a dashboard
+ *   - Re-Agent Uses and Reagent Consumption are on `/reagentmanagement/`,
+ *     where every other screen in the module is on `/reagent/`
+ *
+ * Grouped the way the module is actually used: masters first, then the two
+ * chains that move stock — in from a supplier, out to a department — then the
+ * side routes and the screens that only report. RM_NAV_01 holds the app to
+ * this list (tests/Re-agent/reagent-navigation.spec.ts).
+ */
+export const REAGENT_ROUTES = {
+  // --- masters: what can be stocked, who supplies it, where it is kept ------
+  groups: '/reagent/groups',
+  brandNames: '/reagent/brand-name',
+  brandExtensions: '/reagent/brand-extension',
+  suppliers: '/reagent/supplier',
+  stores: '/reagent/store',
+  deptStoreAccess: '/reagent/dept-store-acess',
+  issueStoreAccess: '/reagent/issue-store-acess',
+  purchaseApprovalSettings: '/reagent/purchase-approval-setting',
+  indentApprovalSettings: '/reagent/reagent-indent-approval-setting',
+  reagentTestMapping: '/reagent/re-agent-test-mapping',
+
+  // --- procurement: supplier → main store ----------------------------------
+  purchaseRequisition: '/reagent/purchase-requisiontion',
+  purchaseRequisitionReview: '/reagent/purchase-requisiontion-review',
+  approvedPurchaseRequisition: '/reagent/approved-purchase-requisiontion',
+  supplierWiseOrderGenerate: '/reagent/supplierwise-order-generate',
+  purchaseOrder: '/reagent/purchase-order',
+  purchaseOrderDashboard: '/reagent/purchase-order-dashboard',
+  stockReceive: '/reagent/stock-receive',
+  stockReceiveDashboard: '/reagent/stock-receive-dashboard',
+
+  // --- distribution: main store → sub-store / department --------------------
+  reagentIndent: '/reagent/reagent-indent',
+  indentReviewAndApproval: '/reagent/indent-review-and-approval',
+  indentAcknowledgement: '/reagent/store-indent-aknowledgement',
+  issue: '/reagent/issues',
+  issueAcknowledgement: '/reagent/issue-aknowledgement',
+  issueDashboard: '/reagent/issue-dashboard',
+
+  // --- transfers and returns ------------------------------------------------
+  transferIndent: '/reagent/transfer-indent',
+  transferIndentDashboard: '/reagent/pr-indent',
+  returnToMainStore: '/reagent/store-return',
+  storeReturnAcknowledgement: '/reagent/store-return-acknowledgement',
+  supplierReturn: '/reagent/supplier-return',
+  supplierReturnDashboard: '/reagent/supplier-return-dashboard',
+
+  // --- what leaves the shelf without a document -----------------------------
+  reagentManualUse: '/reagentmanagement/reagent-manual-use',
+  reagentConsumption: '/reagentmanagement/reagent-consumption',
+  reagentAdjustment: '/reagent/reagent-adjustment',
+
+  // --- reporting ------------------------------------------------------------
+  stockDashboard: '/reagent/stock-dashboard',
+  currentStock: '/reagent/current-stock',
+  subStoreDashboard: '/reagent/sub-store-dashboard',
+  rolDashboard: '/reagent/rol-brand-extionsion',
+  expiryDashboard: '/reagent/expire-dashboard',
+} as const;
+
+export type ReagentScreen = keyof typeof REAGENT_ROUTES;

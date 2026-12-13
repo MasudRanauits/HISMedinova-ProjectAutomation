@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>OPD — Doctor appointment — test cases</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.55 "Segoe UI", system-ui, sans-serif; color: #101828; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 10px; }
+  h2 { font-size: 14pt; margin: 26px 0 10px; padding-bottom: 5px; border-bottom: 2px solid #101828;
+       break-after: avoid; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; break-after: avoid; page-break-after: avoid; }
+  h4 { font-size: 9.5pt; margin: 10px 0 3px; text-transform: uppercase; letter-spacing: .05em; color: #475467; }
+  p { margin: 0 0 8px; }
+  a { color: #175cd3; text-decoration: none; }
+  code { font-family: Consolas, monospace; font-size: .9em; background: #f2f4f7; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 9pt; line-height: 1.45; background: #f9fafb;
+        border: 1px solid #eaecf0; border-left: 3px solid #475467; border-radius: 4px;
+        padding: 9px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+        break-inside: avoid; page-break-inside: avoid; margin: 0 0 10px; }
+  blockquote { margin: 0 0 10px; padding: 8px 12px; background: #fef3f2; border-left: 3px solid #b42318;
+               color: #101828; font-size: 10pt; break-inside: avoid; }
+  .id { font-family: Consolas, monospace; background: #101828; color: #fff; padding: 1px 7px;
+        border-radius: 3px; font-size: 10pt; margin-right: 8px; }
+  .sev { color: #fff; font-size: 8.5pt; padding: 2px 8px; border-radius: 10px;
+         text-transform: uppercase; letter-spacing: .04em; }
+  table { border-collapse: collapse; width: 100%; font-size: 10pt; margin: 0 0 12px;
+          break-inside: avoid; page-break-inside: avoid; }
+  th { text-align: left; border-bottom: 1.5px solid #101828; padding: 5px 6px; font-size: 9.5pt;
+       text-transform: uppercase; letter-spacing: .04em; color: #475467; }
+  td { border-top: 1px solid #eaecf0; padding: 5px 6px; vertical-align: top; }
+  table.pairs td:first-child { width: 120px; color: #475467; }
+  ul, ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin-bottom: 5px; }
+  hr { border: 0; border-top: 1px solid #eaecf0; margin: 20px 0; }
+  figure { margin: 0 0 12px; break-inside: avoid; page-break-inside: avoid; }
+  img { max-width: 100%; max-height: 105mm; border: 1px solid #d0d5dd; border-radius: 4px;
+        display: block; }
+  figcaption { font-size: 9pt; color: #475467; margin-top: 4px; }
+  .missing { font-size: 9.5pt; color: #b54708; background: #fffaeb; border: 1px dashed #fec84b;
+             border-radius: 4px; padding: 8px 10px; }
+</style></head>
+<body>
+<h1>OPD — Doctor appointment — test cases</h1>
+<blockquote>Change request <strong>19</strong>. Screen: OPD → Doctor Appointment (<code>/opd/doctor-appointment</code>).</blockquote>
+<p><strong>What was asked</strong></p>
+<ul><li>Drop the <strong>Srl</strong> column; it is not needed.</li><li><strong>App Srl</strong> is to run in increasing order.</li><li><em>(&quot;Supplier Name Add hobe &amp; UI modify hobe&quot; is listed under this item but has no meaning on an appointment screen — it is treated as an open question and its cases sit in <a href="07-reagent.md">07-reagent.md</a>.)</em></li></ul>
+<p>Two serial numbers are in play and it matters which is which: <strong>Srl</strong> is the grid&#39;s own row counter, and <strong>App Srl</strong> is the appointment&#39;s own number — the one the patient is called by. The first goes; the second has to sort.</p>
+<p><strong>Accounts</strong> — <code>DoctorManagement02</code> (Doctor Management), <code>DrKazal02</code> (Chamber Practitioner), <code>Taj02</code> (Receptionist (Entry Counter)), <code>Ataur02</code> (Receptionist (Information &amp; HelpLine)), <code>Admin02</code> (Administrator).</p>
+<blockquote>Not automated today. A new spec would be small and worth having, since the ordering cases are exactly what a grid assertion is good at.</blockquote>
+<hr>
+<h3>OPD-01 — The Srl column is gone</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — open Doctor Appointment and read the column headers.</p>
+<p><strong>Expected</strong> — no <strong>Srl</strong> column. The columns that remain close the gap; there is no blank column left where it was, and no sideways scroll introduced or left behind.</p>
+<h3>OPD-02 — App Srl is ascending by default</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — open the screen for a doctor and date with several appointments and read the App Srl column top to bottom.</p>
+<p><strong>Expected</strong> — 1, 2, 3, … ascending, with no sort applied by hand. Not the newest first, which is how such a grid usually arrives.</p>
+<h3>OPD-03 — It sorts numerically, not as text</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Type</strong></td><td>Boundary</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — a day with more than ten appointments, so serials cross from 9 to 10.</p>
+<p><strong>Expected</strong> — … 8, 9, 10, 11, 12 … Not 1, 10, 11, 2, 3 — the signature of a serial sorted as a string.</p>
+<h3>OPD-04 — A new appointment takes the next serial and lands in place</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — with 7 appointments listed, book an eighth and re-query.</p>
+<p><strong>Expected</strong> — the new row has App Srl 8 and sits last. No existing appointment is renumbered.</p>
+<h3>OPD-05 — Cancelling one does not renumber the rest</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — cancel appointment 3 of 8 and re-query.</p>
+<p><strong>Expected</strong> — the remaining serials are unchanged — 1, 2, 4, 5, 6, 7, 8 — in ascending order with the gap visible. A patient holding a slip saying 6 must still be 6.</p>
+<h3>OPD-06 — The serial restarts on the agreed boundary</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — read the first appointment of the next day, and the first of a second doctor on the same day.</p>
+<p><strong>Expected</strong> — one stated rule, recorded here: the serial runs per doctor per day, or per doctor per session, or continuously. Whichever it is, OPD-02 through OPD-05 hold within each run.</p>
+<h3>OPD-07 — The order survives paging</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — on a day with more than one page of appointments, read page 1 and then page 2.</p>
+<p><strong>Expected</strong> — page 2 continues where page 1 stopped. Each page sorted by itself, so page 2 starts over at a low serial, is the defect this case catches.</p>
+<h3>OPD-08 — The order survives a filter</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — filter by doctor, by date, and by status; then clear each.</p>
+<p><strong>Expected</strong> — every filtered result is ascending by App Srl, and clearing restores the full list, still ascending.</p>
+<h3>OPD-09 — Sorting by another column, then back</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — sort by patient name, then sort by App Srl again.</p>
+<p><strong>Expected</strong> — the App Srl sort comes back correctly, ascending and numeric. If App Srl is meant to be fixed and unsortable, it is not clickable at all.</p>
+<h3>OPD-10 — No duplicate serial under concurrent booking</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Type</strong></td><td>Concurrency</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — two receptionists book an appointment with the same doctor on the same date at the same moment.</p>
+<p><strong>Expected</strong> — two different serials, consecutive. Two patients called as number 9 is the failure this prevents.</p>
+<h3>OPD-11 — Print and export match the screen</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — print the day&#39;s appointment list and export it.</p>
+<p><strong>Expected</strong> — no Srl column, App Srl ascending, the same rows in the same order as the screen.</p>
+<h3>OPD-12 — The appointment slip still carries the right serial</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Type</strong></td><td>Regression</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — book an appointment and print the patient&#39;s slip.</p>
+<p><strong>Expected</strong> — the slip&#39;s number is the App Srl shown on the grid for that row. Dropping the Srl column must not have changed which number the slip prints — this is the case that catches the slip picking up a row index instead.</p>
+<h3>OPD-13 — The modified layout is usable at counter resolution</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — open the screen at the resolution the counters run, and at a smaller window.</p>
+<p><strong>Expected</strong> — every remaining column is readable without sideways scrolling, headers line up with their data, nothing is truncated mid-value, and the action buttons on each row are still reachable.</p>
+<h3>OPD-14 — Downstream screens still find the appointment</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b42318">High</span></td></tr><tr><td><strong>Type</strong></td><td>Regression</td></tr><tr><td><strong>Build status</strong></td><td>Changed</td></tr></tbody></table>
+<p><strong>Steps</strong> — from a booked appointment, follow it to the doctor&#39;s queue / chamber screen, to billing, and to any appointment MIS.</p>
+<p><strong>Expected</strong> — the appointment is found by its App Srl and shows the same number on each. Nothing downstream was reading the Srl column that has been removed.</p>
+</body></html>

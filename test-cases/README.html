@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Test cases — December 2026 change list</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.55 "Segoe UI", system-ui, sans-serif; color: #101828; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 10px; }
+  h2 { font-size: 14pt; margin: 26px 0 10px; padding-bottom: 5px; border-bottom: 2px solid #101828;
+       break-after: avoid; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; break-after: avoid; page-break-after: avoid; }
+  h4 { font-size: 9.5pt; margin: 10px 0 3px; text-transform: uppercase; letter-spacing: .05em; color: #475467; }
+  p { margin: 0 0 8px; }
+  a { color: #175cd3; text-decoration: none; }
+  code { font-family: Consolas, monospace; font-size: .9em; background: #f2f4f7; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 9pt; line-height: 1.45; background: #f9fafb;
+        border: 1px solid #eaecf0; border-left: 3px solid #475467; border-radius: 4px;
+        padding: 9px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+        break-inside: avoid; page-break-inside: avoid; margin: 0 0 10px; }
+  blockquote { margin: 0 0 10px; padding: 8px 12px; background: #fef3f2; border-left: 3px solid #b42318;
+               color: #101828; font-size: 10pt; break-inside: avoid; }
+  .id { font-family: Consolas, monospace; background: #101828; color: #fff; padding: 1px 7px;
+        border-radius: 3px; font-size: 10pt; margin-right: 8px; }
+  .sev { color: #fff; font-size: 8.5pt; padding: 2px 8px; border-radius: 10px;
+         text-transform: uppercase; letter-spacing: .04em; }
+  table { border-collapse: collapse; width: 100%; font-size: 10pt; margin: 0 0 12px;
+          break-inside: avoid; page-break-inside: avoid; }
+  th { text-align: left; border-bottom: 1.5px solid #101828; padding: 5px 6px; font-size: 9.5pt;
+       text-transform: uppercase; letter-spacing: .04em; color: #475467; }
+  td { border-top: 1px solid #eaecf0; padding: 5px 6px; vertical-align: top; }
+  table.pairs td:first-child { width: 120px; color: #475467; }
+  ul, ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin-bottom: 5px; }
+  hr { border: 0; border-top: 1px solid #eaecf0; margin: 20px 0; }
+  figure { margin: 0 0 12px; break-inside: avoid; page-break-inside: avoid; }
+  img { max-width: 100%; max-height: 105mm; border: 1px solid #d0d5dd; border-radius: 4px;
+        display: block; }
+  figcaption { font-size: 9pt; color: #475467; margin-top: 4px; }
+  .missing { font-size: 9.5pt; color: #b54708; background: #fffaeb; border: 1px dashed #fec84b;
+             border-radius: 4px; padding: 8px 10px; }
+</style></head>
+<body>
+<h1>Test cases — December 2026 change list</h1>
+<p>Test cases for the nineteen change requests raised against HIS Medinova on <strong>13 December 2026</strong>, written against the live UAT build at <code>202.4.101.118:1115</code>.</p>
+<p>They are grouped by the screen a tester would sit in front of, not by the order the list arrived in, so one sitting covers one module. Some change requests therefore split across files and some files cover several; the <a href="#traceability">traceability matrix</a> below maps every request to the cases that cover it, and no request is left uncovered.</p>
+<table class="pairs"><tbody><tr><td><strong>Change requests</strong></td><td>19</td></tr><tr><td><strong>Test cases</strong></td><td>196</td></tr><tr><td><strong>Runnable today</strong></td><td>119 — 92 marked <em>Changed</em> (expected to fail until the fix lands) and 22 <em>Built</em> regression guards, plus the 5 verification cases for request 16</td></tr><tr><td><strong>Waiting on development</strong></td><td>77 marked <em>Pending development</em>, 40 of them the medical certificate module</td></tr></tbody></table>
+<hr>
+<h2>The files</h2>
+<table class="grid"><thead><tr><th>File</th><th>Covers</th><th>Requests</th></tr></thead><tbody><tr><td><a href="01-interbranch-sample-management.md">01-interbranch-sample-management.md</a></td><td>Inter-branch acknowledgement, the microbiology report&#39;s referring doctor, the missing finalize gate, result entry across branches</td><td>1, 2, 3, 13</td></tr><tr><td><a href="02-due-dashboard-and-billing.md">02-due-dashboard-and-billing.md</a></td><td>Separating corporate from retail on the due dashboard and due list; finding an existing registration by mobile number at billing</td><td>5, 12</td></tr><tr><td><a href="03-registration.md">03-registration.md</a></td><td>The registration card&#39;s date format and print positions; the registration dashboard&#39;s date, UHID and mobile filters</td><td>8, 11, 15</td></tr><tr><td><a href="04-test-master-pricing-procedure-fee.md">04-test-master-pricing-procedure-fee.md</a></td><td>Commission setup on a new test item; the price dashboard&#39;s Active column; the procedure fee test filter</td><td>6, 7, 9</td></tr><tr><td><a href="05-medical-certificate.md">05-medical-certificate.md</a></td><td>The whole medical certificate module — package flag, two dashboards, template creation, certifying doctor, signature, edit rights, print-only access, MIS</td><td>10</td></tr><tr><td><a href="06-pharmacy-profit-statement.md">06-pharmacy-profit-statement.md</a></td><td>The negative quantity on the pharmacy profit statement</td><td>4</td></tr><tr><td><a href="07-reagent.md">07-reagent.md</a></td><td>Consumption discrepancy, the stock receive voucher, purchase requisition drafts, brand name active/inactive, the unattached supplier line</td><td>14, 16, 17, 18, part of 19</td></tr><tr><td><a href="08-opd-doctor-appointment.md">08-opd-doctor-appointment.md</a></td><td>Dropping the Srl column and sorting App Srl</td><td>19</td></tr></tbody></table>
+<hr>
+<h2>How a case is written</h2>
+<p>Each one carries a short table — screen, role, priority, build status, and whether it can be automated — then a pre-condition, numbered steps and the expected result. The <strong>expected result is the specification</strong>: where the change request left something undecided, the case states the decision it assumes and says so, rather than leaving the tester to guess on the day.</p>
+<p><strong>Build status</strong> says what can be run now:</p>
+<table class="grid"><thead><tr><th>Value</th><th>Meaning</th></tr></thead><tbody><tr><td><code>Built</code></td><td>The screen exists and behaves this way today. The case is a regression guard.</td></tr><tr><td><code>Changed</code></td><td>The screen exists and its behaviour is being changed or fixed. Runnable now — and expected to <strong>fail</strong> until the fix lands, which is the point.</td></tr><tr><td><code>Pending development</code></td><td>Nothing to test yet. Written now so it is ready the day a build is.</td></tr><tr><td><code>Done — verify</code></td><td>Development reports it finished (request 16). These are the verification cases.</td></tr></tbody></table>
+<p><strong>Priority</strong> is High / Medium / Low, with a handful marked <strong>High — blocker</strong>: CR-3&#39;s missing finalize gate is the only one on this list that lets a clinically unsafe thing happen.</p>
+<p><strong>Automation</strong> names the existing spec a case extends where there is one. The suite&#39;s conventions are in the repository <a href="../README.md">README</a> — page objects in <a href="../pages/">pages/</a>, chained projects in <a href="../playwright.config.ts">playwright.config.ts</a>, identifiers handed between specs through <code>test-data/investigations.json</code>.</p>
+<h3>Accounts</h3>
+<p>Every case names the role it runs as, using the roster in <a href="../test-data/users.example.json">test-data/users.example.json</a>. Passwords live in <code>test-data/users.json</code>, which is not in the repository; a role whose password has not been filled in cannot be tested, and the case says which role it needs so the account can be asked for.</p>
+<hr>
+<h2>Traceability</h2>
+<table class="grid"><thead><tr><th>#</th><th>Change request</th><th>File</th><th>Cases</th><th>Count</th><th>Status</th></tr></thead><tbody><tr><td>1</td><td>Electrophoresis EAI must be manually acknowledgeable</td><td>01</td><td>IBS-01 … IBS-06</td><td>6</td><td>Pending development</td></tr><tr><td>2</td><td>Referred by doctor missing on inter-branch Microbiology report</td><td>01</td><td>IBS-07 … IBS-11</td><td>5</td><td>Changed</td></tr><tr><td>3</td><td>Microbiology report finalizes without inter-branch acknowledgement</td><td>01</td><td>IBS-12 … IBS-16</td><td>5</td><td><strong>Changed — blocker</strong></td></tr><tr><td>4</td><td>Pharmacy profit statement shows a negative quantity</td><td>06</td><td>PHM-01 … PHM-13</td><td>13</td><td>Changed</td></tr><tr><td>5</td><td>Retail due dashboard/list is showing corporate bills</td><td>02</td><td>DUE-01 … DUE-09</td><td>9</td><td>Changed</td></tr><tr><td>6</td><td>Commission setup on a new test item</td><td>04</td><td>TPM-01 … TPM-11</td><td>11</td><td>Pending development</td></tr><tr><td>7</td><td>Test Price dashboard Active column must show Active and Inactive</td><td>04</td><td>TPD-01 … TPD-06</td><td>6</td><td>Changed</td></tr><tr><td>8</td><td>Registration card DOB as dd/mm/yyyy</td><td>03</td><td>REG-01 … REG-06</td><td>6</td><td>Changed</td></tr><tr><td>9</td><td>Procedure fee test filter does not work</td><td>04</td><td>PRF-01 … PRF-08</td><td>8</td><td>Changed</td></tr><tr><td>10</td><td>Medical certificate module</td><td>05</td><td>MC-01 … MC-40</td><td>40</td><td>Pending development</td></tr><tr><td>11</td><td>Registration dashboard filters — date, UHID, mobile</td><td>03</td><td>REG-07 … REG-20</td><td>14</td><td>Changed</td></tr><tr><td>12</td><td>Review finding an existing registration by mobile at billing</td><td>02</td><td>BIL-01 … BIL-11</td><td>11</td><td>Built / review</td></tr><tr><td>13</td><td>Inter-branch acknowledgement and result entry problems</td><td>01</td><td>IBS-17 … IBS-23</td><td>7</td><td>Built</td></tr><tr><td>14</td><td>Reagent consumption discrepancy</td><td>07</td><td>RGT-CON-01 … RGT-CON-12</td><td>12</td><td>Changed</td></tr><tr><td>15</td><td>Print registration cards against the supplied sample</td><td>03</td><td>REG-21 … REG-25</td><td>5</td><td>Changed — <strong>blocked on the sample</strong></td></tr><tr><td>16</td><td>Stock receive voucher: smaller type, 20 items a page</td><td>07</td><td>RGT-SR-01 … RGT-SR-05</td><td>5</td><td><strong>Done — verify</strong></td></tr><tr><td>17</td><td>Purchase requisition Draft option</td><td>07</td><td>RGT-PR-01 … RGT-PR-08</td><td>8</td><td>Pending development</td></tr><tr><td>18</td><td>Brand name Active / Inactive</td><td>07</td><td>RGT-BN-01 … RGT-BN-08</td><td>8</td><td>Pending development</td></tr><tr><td>19</td><td>Doctor appointment — drop Srl, sort App Srl</td><td>08</td><td>OPD-01 … OPD-14</td><td>14</td><td>Changed</td></tr><tr><td>19?</td><td>&quot;Supplier Name Add hobe &amp; UI modify hobe&quot; — screen unconfirmed</td><td>07</td><td>RGT-SUP-01 … RGT-SUP-03</td><td>3</td><td><strong>Open question</strong></td></tr></tbody></table>
+<hr>
+<h2>Open questions</h2>
+<p>These change the cases, so they are worth settling before a cycle is planned. Each is also flagged in the file it affects.</p>
+<ol><li><strong>&quot;Supplier Name Add hobe &amp; UI modify hobe&quot;</strong> (under request 19) — a supplier has no meaning on an OPD appointment screen. It most likely belongs to one of the reagent screens listed immediately above it, Brand Name being the best fit. RGT-SUP-01…03 are written for Brand Name and marked <em>screen unconfirmed</em>; they need re-pointing once it is settled. <strong>Which screen?</strong></li><li><strong>The medical certificate template</strong> (request 10) — &quot;will provide template&quot;. MC-16, MC-17 and MC-34 cannot be executed without it.</li><li><strong>The pre-assigned certifying doctor</strong> (request 10) — is the doctor id assigned per OPD package, per branch, or one globally? MC-23 assumes a single pre-assignment.</li><li><strong>The print-only medical certificate user</strong> (request 10) — is this an existing role (<code>Corporate02</code>, Corporate Report print) or a new one? MC-30…MC-32 need the account.</li><li><strong>Commission shape</strong> (request 6) — percentage, fixed amount, or either? Per test, or per test and doctor? Computed on gross or on net after discount (TPM-07)? Effective-dated (TPM-09)?</li><li><strong>The registration card sample</strong> (request 15) — the artwork and the position sheet are not in this repository. REG-21 needs them and its tolerances before it can pass or fail.</li><li><strong>The appointment serial&#39;s boundary</strong> (request 19) — does App Srl restart per doctor per day, per session, or run continuously? OPD-06 records whichever is decided.</li><li><strong>Pharmacy returns</strong> (request 4) — if a return is legitimately attributed to the day it is made, a negative figure may be correct and the fix is a labelled return column rather than a changed number. PHM-04 is the case that settles this; answer it first.</li><li><strong>Which branches to test inter-branch against</strong> (requests 1, 2, 3, 13) — the suite runs against one branch today. A second branch with its own store and lab is needed on UAT before IBS-01 onward can be executed at all.</li></ol>
+<hr>
+<h2>Printing these</h2>
+<p>The repository&#39;s report renderer takes any of these files and prints it to HTML and PDF in the same livery as the bug reports:</p>
+<pre>node bug-report/render-markdown.js ../test-cases/05-medical-certificate.md</pre>
+<p>It writes <code>.html</code> and <code>.pdf</code> beside the source. No dependency beyond Playwright&#39;s own Chromium — see <a href="../bug-report/render-markdown.js">bug-report/render-markdown.js</a>.</p>
+<hr>
+<h2>What to run first</h2>
+<p>If a cycle has to be cut short, this is the order that finds the most, soonest:</p>
+<ol><li><strong>IBS-12 … IBS-16</strong> — the finalize gate. A report signed off on a sample the lab never received is the only clinically unsafe item on the list.</li><li><strong>DUE-01 … DUE-04</strong> and <strong>PHM-01 … PHM-07</strong> — the two money defects, both of which are being read off screens somebody is already making decisions from.</li><li><strong>REG-07 … REG-20</strong> — the registration filters, because the counter uses them all day.</li><li><strong>RGT-CON-07 and RGT-CON-08</strong> — the two reconciliations. They do not fix the consumption gap, but they measure it, and nothing else on request 14 can be judged until it is measured.</li><li><strong>RGT-SR-01 … RGT-SR-05</strong> — request 16 is reported done; verify it and close it.</li></ol>
+</body></html>
