@@ -31,11 +31,17 @@ export class ReagentStockDashboardPage extends ReagentPage {
   constructor(page: Page, screen: ReagentScreen) {
     super(page, screen);
 
-    // These are plain `<select>`s rather than Radzen lookups, and they are not
-    // labelled — the store is the first on the screen and the sub group the
-    // second, with the two paginator selects after them.
-    this.store = page.locator('select').nth(0);
-    this.subGroup = page.locator('select').nth(1);
+    // The store picker is a **Radzen lookup** on all four of these dashboards:
+    // a `.rz-dropdown` whose panel carries a search box over a paginated grid
+    // of stores. It used to be a plain `<select>`, and the sub group select sat
+    // second on the screen behind it; with the store no longer a select, the
+    // sub group is the first one there is.
+    //
+    // Addressing the store as `select.nth(0)` is why RM_STK_01 reported the
+    // dashboard as opening with a store already chosen: it was reading "All sub
+    // groups" off the sub group box.
+    this.store = page.locator('.rz-dropdown').first();
+    this.subGroup = page.locator('select').nth(0);
 
     // Each dashboard words its own placeholder, so this matches the shape they
     // share rather than any one of them.
@@ -49,21 +55,134 @@ export class ReagentStockDashboardPage extends ReagentPage {
     this.chips = page.locator('.rsd-chip, .ssd-chip');
   }
 
-  /** The store names on offer, "Select Store" included. */
-  async stores(): Promise<string[]> {
-    return this.optionsOf(this.store);
+  /**
+   * What says this screen has arrived.
+   *
+   * The base class takes the first of several pieces of furniture, and on
+   * these four that is the store picker's own panel — a `.rz-data-grid` that
+   * is in the DOM from the moment the page loads and measures 0 × 0 until it
+   * is opened. Waiting for it to become visible waits forever on a screen that
+   * rendered perfectly, which is what RM_STK_01 reported as a dashboard that
+   * never came up.
+   *
+   * So these screens say so themselves: the heading, or the chip strip on the
+   * two that lead with one.
+   */
+  get ready(): Locator {
+    return this.page
+      .locator('.page-title, h1:not(.his-tenant-name), .rsd-chip, .ssd-chip')
+      .first();
   }
 
   /**
-   * The store the picker is showing.
+   * The store names the picker is offering.
    *
-   * Read off the selected option's text rather than the select's value: the
-   * placeholder option is not valueless here — it carries an id like any other
-   * — so `inputValue()` cannot tell "Select Store" from a real store.
+   * Only the first page of them: the panel's grid is paginated at ten, and
+   * this server has far more stores than that. Callers that want a particular
+   * store should name it, so the panel's own search box can find it — see
+   * `pickStore`.
+   */
+  async stores(): Promise<string[]> {
+    const panel = await this.openStorePanel();
+    const names = await this.storeNames(panel);
+    await this.closeStorePanel(panel);
+    return names;
+  }
+
+  /**
+   * The store the picker is showing, or '' while it is showing none.
+   *
+   * The Reagent Stock Dashboard opens **blank** on this build rather than on a
+   * "Select Store" prompt, so an empty string here is the ordinary state of a
+   * dashboard nobody has chosen a store on yet. The Sub-store Dashboard opens
+   * on a real store instead.
    */
   async selectedStore(): Promise<string> {
-    const label = await this.store.locator('option:checked').first().innerText();
-    return label.replace(/\s+/g, ' ').trim();
+    const label = await this.store.locator('label.rz-dropdown-label').first().innerText();
+    return label.replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  /**
+   * Opens the store picker's panel, optionally narrowed by its search box.
+   *
+   * The panel hangs off the dropdown's id as `#popup-<id>`, the same shape the
+   * Technologist picker uses on LAB Result Entry.
+   */
+  protected async openStorePanel(search?: string): Promise<Locator> {
+    const id = await this.store.getAttribute('id');
+    expect(id, 'the store picker has no id to hang its panel off').toBeTruthy();
+
+    const panel = this.page.locator(`#popup-${id}`);
+    await this.store.scrollIntoViewIfNeeded();
+    if (!(await panel.isVisible().catch(() => false))) await this.store.click();
+    await expect(panel, 'the store picker did not open').toBeVisible({ timeout: 30_000 });
+
+    if (search) {
+      const box = panel.locator('input[placeholder="Search..."]').first();
+      await box.fill(search);
+      // Typing alone filters the Stock and Sub-store pickers and does nothing
+      // at all on the Expiry Dashboard's, which answers the search button
+      // beside the box. Both are asked, in that order, because pressing a
+      // button that has already filtered is harmless and leaving it unpressed
+      // is not: an unfiltered panel hands back whichever ten stores sort first
+      // and the caller takes one of those instead of the one it named.
+      await box.press('Enter');
+      await this.page.waitForTimeout(1_500);
+      const go = panel.locator('.rz-lookup-search button').first();
+      if (await go.count()) await go.click();
+      await this.page.waitForTimeout(3_000);
+    }
+
+    await expect(
+      panel.locator('.rz-data-grid tbody tr').first(),
+      search ? `the store picker offered nothing for "${search}"` : 'the store picker offered no stores',
+    ).toBeVisible({ timeout: 30_000 });
+
+    return panel;
+  }
+
+  protected async closeStorePanel(panel: Locator) {
+    await this.page.keyboard.press('Escape');
+    await expect(panel).toBeHidden({ timeout: 30_000 });
+  }
+
+  /** Each row reads "<name><type>"; the name is the first cell. */
+  protected async storeNames(panel: Locator): Promise<string[]> {
+    const cells = await panel.locator('.rz-data-grid tbody tr td:first-child').allInnerTexts();
+    return cells.map((t) => t.replace(/\s+/g, ' ').trim());
+  }
+
+  /**
+   * Takes a store off the picker and returns the name taken.
+   *
+   * `preferred` is typed into the panel's search box rather than matched
+   * against what is on screen — the grid pages at ten and this server carries
+   * far more stores than that, so a store named but not searched for is
+   * usually not on the page to be clicked. It is still matched loosely, so a
+   * caller can ask for "Dhanmondi" and get "Dhanmondi Branch Re-agent Store";
+   * when the search finds nothing resembling it, the first store it did offer
+   * is taken, which keeps the suite running against a server whose stores
+   * differ. The name returned is what was actually taken.
+   */
+  protected async pickStore(preferred?: string): Promise<string> {
+    const panel = await this.openStorePanel(preferred);
+    const names = await this.storeNames(panel);
+    expect(names.length, 'the store picker offered no stores at all').toBeGreaterThan(0);
+
+    const wanted = preferred
+      ? names.findIndex((n) => n.toLowerCase().includes(preferred.toLowerCase()))
+      : 0;
+    const index = wanted < 0 ? 0 : wanted;
+
+    if (preferred && wanted < 0) {
+      console.log(`no store matched "${preferred}" — taking "${names[0]}". Offered: ${names.join(', ')}`);
+    }
+
+    await panel.locator('.rz-data-grid tbody tr').nth(index).click();
+    await expect(panel).toBeHidden({ timeout: 30_000 });
+    await this.page.waitForTimeout(1_500);
+
+    return names[index];
   }
 
   /**
@@ -75,16 +194,7 @@ export class ReagentStockDashboardPage extends ReagentPage {
    * which keeps the suite running against a server whose store list differs.
    */
   async loadStore(preferred?: string): Promise<string> {
-    const options = await this.stores();
-    // Reagent Stock Dashboard opens on a "Select Store" placeholder; the
-    // sub-store one has no placeholder and opens on a real store already.
-    const real = options.filter((o) => o && !/^select\s/i.test(o));
-    expect(real.length, 'the store picker offered no stores at all').toBeGreaterThan(0);
-
-    const chosen =
-      (preferred && real.find((o) => o.toLowerCase().includes(preferred.toLowerCase()))) ?? real[0];
-
-    await this.store.selectOption({ label: chosen });
+    const chosen = await this.pickStore(preferred);
     await this.load.click();
     // The grid lands a good ten seconds after the click on these screens; see
     // the note on `ReagentPage.rowCount`.
@@ -99,13 +209,7 @@ export class ReagentStockDashboardPage extends ReagentPage {
    * press, so `loadStore` — which clicks Load — cannot drive it.
    */
   async selectStore(preferred?: string): Promise<string> {
-    const real = (await this.stores()).filter((o) => o && !/^select\s/i.test(o));
-    expect(real.length, 'the store picker offered no stores at all').toBeGreaterThan(0);
-
-    const chosen =
-      (preferred && real.find((o) => o.toLowerCase().includes(preferred.toLowerCase()))) ?? real[0];
-
-    await this.store.selectOption({ label: chosen });
+    const chosen = await this.pickStore(preferred);
     await this.rowCount({ allowEmpty: true });
     return chosen;
   }

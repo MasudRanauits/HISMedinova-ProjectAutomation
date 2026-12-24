@@ -40,9 +40,36 @@ export class ReagentMasterPage extends ReagentPage {
     this.cancel = this.modal.getByRole('button', { name: /^cancel$/i });
   }
 
-  /** A field of the open form, by the `model.` name the app binds it to. */
-  field(name: string): Locator {
-    return this.modal.locator(`[name="model.${name}"]`);
+  /**
+   * A field of the open form.
+   *
+   * By the `model.` name the app binds it to where there is one, and by its
+   * label where there is not. The Brand Name form has been redrawn with
+   * `.rbe-field` wrappers whose controls carry an id and no `name` at all —
+   * except Unit, which is bound to `_model.Unit` rather than `model.Unit`. The
+   * labels are all still there, so the fields are still findable, just not the
+   * way the other four screens' are.
+   *
+   * Asynchronous because which of the two is right can only be settled by
+   * looking: returning both would give a caller two matches on the forms that
+   * carry a name *and* a label, and `toHaveCount(1)` would fail on a form that
+   * is perfectly correct.
+   */
+  async field(name: string): Promise<Locator> {
+    const bound = this.modal.locator(`[name="model.${name}"], [name="_model.${name}"]`);
+    if (await bound.count()) return bound;
+
+    // "SubGroupId" is drawn as "Sub Group": the Id is dropped and the camel
+    // case is read as the words it stands for.
+    const words = name.replace(/Id$/, '').replace(/([a-z0-9])([A-Z])/g, '$1 $2');
+    const label = new RegExp(`^\\s*${words.replace(/\s+/g, '\\s*')}\\s*$`, 'i');
+
+    return this.modal
+      .locator('.rbe-field, .form-group, .col, .mb-3')
+      .filter({ has: this.page.locator('label').filter({ hasText: label }) })
+      .first()
+      .locator('select, input:not([type="hidden"]), textarea')
+      .first();
   }
 
   async openForm() {
@@ -87,7 +114,15 @@ export class ReagentMasterPage extends ReagentPage {
    * Returns the size it moved to alongside, so a caller can report it rather
    * than assume it.
    */
-  async growPageSize(): Promise<{ size: number; rows: number }> {
+  async growPageSize(): Promise<{ size: number; rows: number } | null> {
+    // Two of the five masters — Brand Name and Brand Extension — draw their
+    // grid with a component that carries no rows-per-page control at all,
+    // where Group, Supplier and Store all have one. Reported as absent rather
+    // than waited for: `inputValue()` on a select that is never coming spends
+    // the action timeout before saying anything, and says it as a timeout
+    // rather than as the difference between two grids that it is.
+    if (!(await this.pageSize.count())) return null;
+
     const sizes = await this.pageSizes();
     const current = Number(await this.pageSize.inputValue());
     const bigger = sizes.find((s) => s > current) ?? sizes[sizes.length - 1];

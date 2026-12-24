@@ -110,7 +110,7 @@ test.describe('Lab result finalization', () => {
     // walk of the whole document, so it is done once rather than per check.
     const after = await finalize.fields();
 
-    const stillBlank = after.filter((f) => f.kind === 'select' && /^(|\.{2,}|-+)$/.test(f.value));
+    const stillBlank = after.filter((f) => f.kind !== 'text' && /^(|\.{2,}|-+)$/.test(f.value));
     expect(
       stillBlank.map((f) => `${f.test}:${f.id}`),
       'some lists are still sitting on a placeholder instead of a result',

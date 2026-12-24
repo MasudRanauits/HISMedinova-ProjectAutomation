@@ -344,6 +344,7 @@ test.describe('Investigation entry — negative (demographics)', () => {
     // on "Select", POST never mentions it and gets all the way to the bill.
     await investigation.typeInto(investigation.fullName, 'TEST PATIENT');
     await investigation.typeInto(investigation.mobile, MOBILE);
+    await investigation.answerPatientPicker(MOBILE);
     await investigation.typeInto(investigation.ageYears, '30');
     await investigation.setReferredBy(data.referredBy.query, new RegExp(data.referredBy.match, 'i'));
 
@@ -360,6 +361,7 @@ test.describe('Investigation entry — negative (demographics)', () => {
 
     await investigation.typeInto(investigation.fullName, 'TEST PATIENT');
     await investigation.typeInto(investigation.mobile, MOBILE);
+    await investigation.answerPatientPicker(MOBILE);
     await investigation.typeInto(investigation.ageYears, '30');
     await investigation.setReferredBy(data.referredBy.query, new RegExp(data.referredBy.match, 'i'));
 
@@ -374,6 +376,7 @@ test.describe('Investigation entry — negative (demographics)', () => {
 
     await investigation.typeInto(investigation.fullName, 'TEST PATIENT');
     await investigation.typeInto(investigation.mobile, MOBILE);
+    await investigation.answerPatientPicker(MOBILE);
 
     const said = await postAndListen(investigation, /age cannot be zero/i);
     expect(said).toMatch(/age cannot be zero/i);
@@ -1826,14 +1829,16 @@ test.describe('Investigation entry — corporate patient', () => {
     expect(rows.length).toBeGreaterThanOrEqual(corporate.tests.length);
 
     // --- the billing part ---
-    const beforeDiscount = await corporatePage.corporateTotals();
+    const beforeDiscount = await corporatePage.settledCorporateTotals();
     console.log('before discount:', beforeDiscount);
     expect(beforeDiscount.total, 'the tests should have given the bill a total').toBeGreaterThan(0);
     // Nothing has been discounted yet, so the grand total is the whole bill.
     expect(beforeDiscount.gTotal).toBe(beforeDiscount.total);
 
     await corporatePage.typeInto(corporatePage.discountPercent, String(corporate.discountPercent));
-    const afterDiscount = await corporatePage.corporateTotals();
+    // Settled, not merely read: the discount is applied over the circuit and
+    // the strip below is what the payment is computed from.
+    const afterDiscount = await corporatePage.settledCorporateTotals();
     console.log(`after ${corporate.discountPercent}% discount:`, afterDiscount);
 
     expect(afterDiscount.total, 'a discount should not move the total of the tests').toBe(
@@ -1850,7 +1855,7 @@ test.describe('Investigation entry — corporate patient', () => {
     await corporatePage.payCash(payment);
     console.log(`paid ${payment} of ${payable} in cash (${corporate.payPercent}%)`);
 
-    const afterPayment = await corporatePage.corporateTotals();
+    const afterPayment = await corporatePage.settledCorporateTotals();
     console.log('after payment:', afterPayment);
     expect(afterPayment.gTotal, 'paying should not change what the bill comes to').toBe(payable);
     expect(afterPayment.due, 'what is left unpaid is what the company is invoiced for').toBe(

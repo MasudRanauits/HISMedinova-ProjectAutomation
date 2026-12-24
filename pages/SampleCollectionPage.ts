@@ -1,7 +1,7 @@
 import { Locator, Page, expect } from '@playwright/test';
 import { ROUTES } from '../utils/constants';
 import { settledCount, settledTexts } from '../utils/blazor';
-import { clearSnackbars, readSnackbars, recordSnackbars } from '../utils/snackbars';
+import { clearSnackbars, readSnackbars, recordSnackbars, waitForSnackbar } from '../utils/snackbars';
 
 /** One collectable test on the invoice. */
 export type SampleRow = {
@@ -440,6 +440,19 @@ export class SampleCollectionPage {
 
   async snackbars(): Promise<string[]> {
     return readSnackbars(this.page);
+  }
+
+  /**
+   * Waits for a snackbar matching `expected` and hands back everything
+   * recorded.
+   *
+   * This screen's refusals — "Please select Investigation Invoice." — are
+   * snackbars on this build where they were inline messages before, and a
+   * snackbar is on screen for about a second. Reading `snackbars()` straight
+   * after a click is therefore a race the test usually loses; this waits.
+   */
+  async snackbarsMatching(expected: RegExp, timeout?: number): Promise<string[]> {
+    return waitForSnackbar(this.page, expected, timeout);
   }
 
   async clearSnackbars() {

@@ -130,6 +130,13 @@ export const REAGENT_ROUTES = {
   subStoreDashboard: '/reagent/sub-store-dashboard',
   rolDashboard: '/reagent/rol-brand-extionsion',
   expiryDashboard: '/reagent/expire-dashboard',
+  /**
+   * The movement ledger for one product, and the only screen in the module
+   * that carries a running balance: `Date / Time | Type | Voucher No | Party |
+   * Batch / Expiry | In | Out | Balance | User`. It appeared on the menu on the
+   * build surveyed 23 Dec 2026, which is what RM_NAV_01 reported.
+   */
+  productLedger: '/reagent/product-ledger',
 } as const;
 
 export type ReagentScreen = keyof typeof REAGENT_ROUTES;

@@ -684,6 +684,30 @@ export class MicrobiologyReportPage {
     return this.pickSuggestion(this.group('C/S Message'), query, match);
   }
 
+  /**
+   * Picks an organism off one of the three "Organism Isolated" boxes.
+   *
+   * These were plain `<select>`s and are not any more: the build on this server
+   * draws them as Blazorise autocompletes — `input[type=search]` with a
+   * "Search organism…" prompt, a green **+** beside it, and the master list
+   * behind it rather than a short fixed one. Nothing is offered until something
+   * is typed, and the organism master runs to eighty-odd entries, so the query
+   * is what makes the choice: "co" offers thirty, "sta" fourteen.
+   *
+   * Taken without a `match` by default, which takes the first suggestion. The
+   * names carry spelling the report itself decides — "E.coli (scanty growth)"
+   * beside "Escherichia coli" — and a spec that pinned one of them would be
+   * asserting the master data rather than the screen.
+   */
+  async pickOrganism(label: string, query: string, match?: RegExp): Promise<string> {
+    return this.pickSuggestion(this.group(label), query, match);
+  }
+
+  /** What an "Organism Isolated" box is holding. */
+  async organism(label: string): Promise<string> {
+    return (await this.group(label).locator('input[type="search"]').first().inputValue()).trim();
+  }
+
   async csMessage(): Promise<string> {
     return (await this.group('C/S Message').locator('input[type="search"]').first().inputValue()).trim();
   }

@@ -164,11 +164,17 @@ export class ReagentPage {
     this.route = REAGENT_ROUTES[screen];
 
     // A lookup's panel carries a grid of its own, and it is in the DOM from
-    // the moment the screen loads. Excluding anything inside a dropdown panel
-    // is what keeps these counting the screen's rows rather than a closed
-    // lookup's candidates.
+    // the moment the screen loads, ten candidate rows deep. Excluding anything
+    // inside a closed one is what keeps these counting the screen's rows rather
+    // than a lookup's candidates — otherwise a dashboard nobody has chosen a
+    // store on reports ten lines of stock it does not have, which is what
+    // RM_STK_01 hit once the store picker became a Radzen lookup.
+    //
+    // `:visible` is the exclusion, and it is the right one rather than a
+    // convenient one: a closed panel measures 0 x 0, and a panel that is open
+    // is one the caller opened and may well want counted.
     this.grid = page.locator('.rz-data-grid, table').first();
-    this.rows = page.locator('.rz-dropdown-panel .rz-data-grid tbody tr, .rz-data-grid tbody tr, table tbody tr');
+    this.rows = page.locator('.rz-data-grid:visible tbody tr, table:visible tbody tr');
     this.gridSearch = page.locator('input[placeholder="Search..."]:not([id^="search-"])').first();
     this.pageSize = page.locator('select[name="PaginationContext.CurrentPageSize"]');
     this.currentPage = page.locator('select[name="PaginationContext.CurrentPage"]');
@@ -190,9 +196,24 @@ export class ReagentPage {
    *
    * A heading on most of them, a grid on the four that have no heading, and a
    * chip strip on the two dashboards that start empty.
+   *
+   * Every branch is qualified `:visible`, and that is not belt and braces.
+   * `.first()` resolves in document order, not by what can be seen, and these
+   * screens carry pickers whose popup panels are `.rz-data-grid` elements
+   * sitting in the DOM at 0 × 0 while closed. Without the qualifier the Stock
+   * Dashboard waits ninety seconds on a closed store picker and reports a
+   * screen that rendered perfectly as never having arrived.
    */
   get ready(): Locator {
-    return this.page.locator('.page-title, .rsd-chip, .rz-data-grid, .table-responsive, form').first();
+    // `h1:not(.his-tenant-name)` is the newer screens' heading shape — Stock
+    // Receive Dashboard and Dashboard (Purchase Order) both draw one, and
+    // neither carries a `.page-title`, a Radzen grid or a form, so without it
+    // they wait out ninety seconds on a screen that is fully drawn. The tenant
+    // name in the top bar is excluded because it is on every page, including
+    // the ones that have not finished rendering.
+    return this.page
+      .locator('.page-title, h1:not(.his-tenant-name), .rsd-chip, .rz-data-grid, .table-responsive, form')
+      .first();
   }
 
   /**
@@ -241,6 +262,26 @@ export class ReagentPage {
     return new ReagentLookup(this.page, this.page.locator('.rz-dropdown').nth(index));
   }
 
+  /**
+   * The Radzen lookup under a particular label.
+   *
+   * Preferred to `lookup(n)` wherever the screen has more than one, because
+   * the index is not stable across screens that share a page object: Store
+   * Indent puts Product second after Indent To, and Transfer Indent puts it
+   * third after Sub Store and Request from. Addressed by index, the same code
+   * searches the store catalogue for a reagent on one of the two screens.
+   */
+  lookupFor(label: RegExp): ReagentLookup {
+    const root = this.page
+      .locator('div.form-group, .col')
+      .filter({ has: this.page.locator('label').filter({ hasText: label }) })
+      .first()
+      .locator('.rz-dropdown')
+      .first();
+
+    return new ReagentLookup(this.page, root);
+  }
+
   button(name: RegExp): Locator {
     return this.page.getByRole('button', { name }).first();
   }
@@ -279,6 +320,20 @@ export class ReagentPage {
   /** Every column header the screen is showing. */
   async columns(): Promise<string[]> {
     const heads = this.page.locator('.rz-column-title, table th');
+
+    // Waited for, not merely read. These grids are drawn by a second server
+    // call that lands seconds after the screen does, and a read taken on
+    // arrival comes back empty — which the caller then reports as a grid
+    // carrying none of its columns, on a screen that draws them all a moment
+    // later. A grid that genuinely has no headers falls through the catch and
+    // is reported as the empty list it is.
+    await heads
+      .first()
+      .waitFor({ state: 'visible', timeout: 60_000 })
+      .catch(() => {
+        /* genuinely headerless — the empty list below says so */
+      });
+
     return (await heads.allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
   }
 

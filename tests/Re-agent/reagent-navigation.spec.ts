@@ -63,6 +63,7 @@ const MENU_NAMES: Record<ReagentScreen, string> = {
   subStoreDashboard: 'Sub-store Dashboard',
   rolDashboard: 'ROL Dashboard',
   expiryDashboard: 'Expiry Dashboard',
+  productLedger: 'Product Ledger',
 };
 
 type Visit = {
@@ -201,7 +202,15 @@ test.describe('RM_NAV — the module menu', () => {
       // grid at all until Show is pressed, so a grid-only check calls it
       // unrendered after a full minute of it sitting there perfectly drawn.
       const rendered = tab
-        .locator('.page-title, .rsd-chip, .ssd-chip, .rz-data-grid, .table-responsive, table, form')
+        .locator(
+          // `h1:not(.his-tenant-name)` is the newer screens' heading shape, and
+          // it belongs here for the same reason it belongs in `title` below.
+          // Without it, a screen that leads with an `h1` and draws neither grid
+          // nor form — Purchase Approval Settings and Indent Approval Settings
+          // are both — is reported as never rendered, in the same breath as its
+          // heading and its ten controls are read off it.
+          '.page-title, h1:not(.his-tenant-name), .rsd-chip, .ssd-chip, .rz-data-grid, .table-responsive, table, form',
+        )
         .first();
       const ok = await rendered
         .waitFor({ state: 'attached', timeout: 60_000 })
@@ -214,8 +223,13 @@ test.describe('RM_NAV — the module menu', () => {
       // the hidden `h4.modal-title` every Add New form carries. See
       // ReagentPage.heading.
       const title = tab.locator('.page-title, h1:not(.his-tenant-name)').first();
+      // Caught rather than awaited on: these screens are still being redrawn
+      // while this sweep reads them, and a heading that is counted and then
+      // replaced a moment later times the read out — thirty seconds spent, on
+      // a screen whose name is not what this case turns on. An unreadable
+      // heading is reported as none, which RM_NAV_03 then speaks to.
       const heading = (await title.count())
-        ? (await title.innerText()).replace(/\s+/g, ' ').trim()
+        ? (await title.innerText().catch(() => '')).replace(/\s+/g, ' ').trim()
         : '';
       const controls = await tab.locator('input:not([type=hidden]), select, button').count();
 

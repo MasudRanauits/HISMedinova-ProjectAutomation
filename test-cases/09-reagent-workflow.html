@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Reagent management — workflow test cases</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.55 "Segoe UI", system-ui, sans-serif; color: #101828; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 10px; }
+  h2 { font-size: 14pt; margin: 26px 0 10px; padding-bottom: 5px; border-bottom: 2px solid #101828;
+       break-after: avoid; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; break-after: avoid; page-break-after: avoid; }
+  h4 { font-size: 9.5pt; margin: 10px 0 3px; text-transform: uppercase; letter-spacing: .05em; color: #475467; }
+  p { margin: 0 0 8px; }
+  a { color: #175cd3; text-decoration: none; }
+  code { font-family: Consolas, monospace; font-size: .9em; background: #f2f4f7; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 9pt; line-height: 1.45; background: #f9fafb;
+        border: 1px solid #eaecf0; border-left: 3px solid #475467; border-radius: 4px;
+        padding: 9px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+        break-inside: avoid; page-break-inside: avoid; margin: 0 0 10px; }
+  blockquote { margin: 0 0 10px; padding: 8px 12px; background: #fef3f2; border-left: 3px solid #b42318;
+               color: #101828; font-size: 10pt; break-inside: avoid; }
+  .id { font-family: Consolas, monospace; background: #101828; color: #fff; padding: 1px 7px;
+        border-radius: 3px; font-size: 10pt; margin-right: 8px; }
+  .sev { color: #fff; font-size: 8.5pt; padding: 2px 8px; border-radius: 10px;
+         text-transform: uppercase; letter-spacing: .04em; }
+  table { border-collapse: collapse; width: 100%; font-size: 10pt; margin: 0 0 12px;
+          break-inside: avoid; page-break-inside: avoid; }
+  th { text-align: left; border-bottom: 1.5px solid #101828; padding: 5px 6px; font-size: 9.5pt;
+       text-transform: uppercase; letter-spacing: .04em; color: #475467; }
+  td { border-top: 1px solid #eaecf0; padding: 5px 6px; vertical-align: top; }
+  table.pairs td:first-child { width: 120px; color: #475467; }
+  ul, ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin-bottom: 5px; }
+  hr { border: 0; border-top: 1px solid #eaecf0; margin: 20px 0; }
+  figure { margin: 0 0 12px; break-inside: avoid; page-break-inside: avoid; }
+  img { max-width: 100%; max-height: 105mm; border: 1px solid #d0d5dd; border-radius: 4px;
+        display: block; }
+  figcaption { font-size: 9pt; color: #475467; margin-top: 4px; }
+  .missing { font-size: 9.5pt; color: #b54708; background: #fffaeb; border: 1px dashed #fec84b;
+             border-radius: 4px; padding: 8px 10px; }
+</style></head>
+<body>
+<h1>Reagent management — workflow test cases</h1>
+<blockquote>Written from a read-only survey of all 39 screens the module serves on <code>202.4.101.118:1115</code>, taken 23 December 2026. Every route, field, grid column and button quoted below was read off the running build rather than from the specification, so where the build and the specification disagree, this document describes the build.</blockquote>
+<p>These cases follow the <strong>stock itself</strong> rather than the screens: a reagent arrives from a supplier, sits in a main store, is asked for by a lab, is served, is used by a test, and is counted. Each chain below is one of those journeys, and each case asks a question that can only be answered by walking it.</p>
+<p>The existing suite (<a href="../tests/Re-agent/">tests/Re-agent/</a>) covers structure — does each screen load, does each grid carry its columns, can each role reach what its menu offers. It deliberately does <strong>not</strong> drive the write paths, because approving an indent, issuing against it, placing an order and receiving stock all move real inventory or create a real payable, and none can be reversed from the UI. That is the gap these cases fill, and it is why most of them are marked for a UAT window rather than for automation.</p>
+<p><strong>Routes</strong> — several are misspelled in the app itself (<code>requisiontion</code>, <code>acess</code>, <code>aknowledgement</code>, <code>extionsion</code>), and two sit on <code>/reagentmanagement/</code> where the other thirty-seven sit on <code>/reagent/</code>. Type them from <a href="../utils/constants.ts">utils/constants.ts</a>, not from the menu label.</p>
+<p><strong>Accounts</strong> — <code>NurAlom02</code> (Reagent Executive, 5 screens), <code>Kabir02</code> (In-Charge (Reagent), 31), <code>Hadi02</code> (Purchase Officer (Re-Agent), 35), <code>Admin02</code> (Administrator, 38). The sidebar now offers <strong>39</strong>; see <code>RGW-NAV-01</code>.</p>
+<blockquote><strong>Standing caution.</strong> <code>RM_B_01</code> has the Stock Dashboard dating a multi-batch item by the batch that expires <strong>last</strong>, and <code>RM_B_02</code> has the Stock Dashboard and the Sub-store Dashboard valuing the same stock differently. Any reconciliation below that reads those two screens has to allow for both, or it will chase the wrong discrepancy. See <a href="../bug-report/reagent-management-findings.md">reagent-management-findings.md</a>.</blockquote>
+<hr>
+<h2>The module as this build serves it</h2>
+<p>Three chains, and a set of masters underneath them.</p>
+<p><strong>Masters.</strong> A <strong>Group</strong> holds sub groups → a <strong>Brand Name</strong> belongs to a sub group and carries a unit → a <strong>Brand Extension</strong> is the thing actually stocked, carrying purchase price, sale price and reorder level. Every requisition, order, indent and issue below is written against a brand extension, so a fault in the masters surfaces as a fault everywhere else.</p>
+<p><strong>Chain A — procurement, supplier to main store.</strong></p>
+<table class="grid"><thead><tr><th>Step</th><th>Screen</th><th>Route</th><th>What it decides</th></tr></thead><tbody><tr><td>1</td><td>ROL Dashboard</td><td><code>/reagent/rol-brand-extionsion</code></td><td>what has fallen below its reorder level</td></tr><tr><td>2</td><td>Purchase Requisition</td><td><code>/reagent/purchase-requisiontion</code></td><td>store, dept, supplier, items, quantities, prices</td></tr><tr><td>3</td><td>Approve Purchase Requisition</td><td><code>/reagent/purchase-requisiontion-review</code></td><td>the <strong>approved quantity</strong>, which may be less than asked</td></tr><tr><td>4</td><td>Approved Purchase Requisition</td><td><code>/reagent/approved-purchase-requisiontion</code></td><td>the queue of what may now be ordered</td></tr><tr><td>5</td><td>Supplier Wise Order Generate</td><td><code>/reagent/supplierwise-order-generate</code></td><td>splits one requisition across suppliers</td></tr><tr><td>6</td><td>Purchase Order</td><td><code>/reagent/purchase-order</code></td><td>the order itself</td></tr><tr><td>7</td><td><strong>Stock Receive</strong></td><td><code>/reagent/stock-receive</code></td><td><strong>batch, expiry, rate, discount, VAT — inventory is created here</strong></td></tr><tr><td>8</td><td>Stock Receive Dashboard</td><td><code>/reagent/stock-receive-dashboard</code></td><td>what was received</td></tr></tbody></table>
+<p>Step 7 is the only step in the chain that creates stock. Everything before it is paperwork; everything after it is reporting.</p>
+<p><strong>Chain B — distribution, main store to department.</strong></p>
+<table class="grid"><thead><tr><th>Step</th><th>Screen</th><th>Route</th><th>What it decides</th></tr></thead><tbody><tr><td>1</td><td>Reagent Indents</td><td><code>/reagent/reagent-indent</code></td><td>the lab asks: store, department, priority, items, quantities</td></tr><tr><td>2</td><td>Indent Review and Approval</td><td><code>/reagent/indent-review-and-approval</code></td><td><strong>ApprovedQty</strong>, against StockQty and Req.Qty</td></tr><tr><td>3</td><td>Issue</td><td><code>/reagent/issues</code></td><td><strong>ServedQty</strong> — the store may serve in parts</td></tr><tr><td>4</td><td>Issue Acknowledgement</td><td><code>/reagent/issue-aknowledgement</code></td><td><strong>Acknowledged Qty</strong> — what the lab says arrived</td></tr></tbody></table>
+<p>Four quantities, each able to differ from the one before it: asked → approved → served → acknowledged. Most of the cases below are about what happens when they do.</p>
+<p>Sideways and backwards: <strong>Transfer Indent</strong> (<code>/reagent/transfer-indent</code>) moves stock between stores, <strong>Return to Main Store</strong> (<code>/reagent/store-return</code>) and <strong>Supplier Return</strong> (<code>/reagent/supplier-return</code>) send it back, each with its own acknowledgement screen.</p>
+<p><strong>Chain C — consumption.</strong> <strong>Reagent and Test Mapping</strong> (<code>/reagent/re-agent-test-mapping</code>) ties a brand extension to a lab test at a quantity per test, which is what makes billing a test draw the reagent down. <strong>Re-Agent Uses</strong> (<code>/reagentmanagement/reagent-manual-use</code>) and <strong>Reagent Consumption</strong> (<code>/reagentmanagement/reagent-consumption</code>) record what is used outside that path, and <strong>Reagent Adjustment</strong> (<code>/reagent/reagent-adjustment</code>) corrects the count.</p>
+<p><strong>New on this build.</strong> <strong>Product Ledger</strong> (<code>/reagent/product-ledger</code>) draws <code>SL | Date / Time | Type | Voucher No | Party | Batch / Expiry | In | Out | Balance | User</code> — a movement-by-movement ledger for one product. It is the only screen in the module that shows a running balance, which makes it the natural place to settle every &quot;where did the stock go&quot; question below. The suite has never heard of it.</p>
+<hr>
+<h2>Chain A — procurement</h2>
+<h3>RGW-PRC-01 — A requisition raised from the ROL Dashboard carries the right item and a sane quantity</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>ROL Dashboard → Purchase Requisition</td></tr><tr><td><strong>Routes</strong></td><td><code>/reagent/rol-brand-extionsion</code> → <code>/reagent/purchase-requisiontion</code></td></tr><tr><td><strong>Role</strong></td><td>Purchase Officer (<code>Hadi02</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>Read-only half only; the save is a UAT step</td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — at least one brand extension below its reorder level.</p>
+<p><strong>Steps</strong></p>
+<ol><li>Open the ROL Dashboard and note an item, its current stock and its reorder level.</li><li>Raise a requisition from that row.</li><li>Read what the requisition form was given.</li></ol>
+<p><strong>Expected</strong> — the item is the one chosen, the store is the one the shortfall is in, and the quantity proposed is at least the shortfall. Nothing is left for the operator to retype.</p>
+<h3>RGW-PRC-02 — Every row the ROL Dashboard lists is genuinely below its reorder level</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>ROL Dashboard (<code>/reagent/rol-brand-extionsion</code>)</td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Automation</strong></td><td>Already covered by <code>RM_STK_04</code>; extend to assert the reorder level is read from the brand extension, not a constant</td></tr></tbody></table>
+<p><strong>Expected</strong> — for each row, <code>current stock &lt; reorder level</code>, with both figures agreeing with the Brand Extension master.</p>
+<h3>RGW-PRC-03 — The Dept list on a requisition offers departments, not an error</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Purchase Requisition (<code>/reagent/purchase-requisiontion</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td><strong>Defect — see <code>RGW_B_01</code></strong></td></tr></tbody></table>
+<p><strong>Steps</strong> — open the Add Requisition tab and read the <strong>Dept</strong> list.</p>
+<p><strong>Expected</strong> — every entry is a department. <strong>Actual</strong> — the first entry reads <code>Reagent department not found</code>, and it is selectable.</p>
+<h3>RGW-PRC-04 — A requisition cannot be saved without store, dept, supplier or a line</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Purchase Requisition</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>Extends <code>RM_PRC_02</code>, which only presses an empty Save</td></tr></tbody></table>
+<p><strong>Steps</strong> — press <strong>Save</strong> with each of store, dept, supplier and the line grid missing in turn.</p>
+<p><strong>Expected</strong> — each refusal names the field it is about and marks it on the form. A refusal that fires without marking anything is <code>RM_B_08</code>.</p>
+<h3>RGW-PRC-05 — Approved quantity may be cut, and the cut is what travels</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Purchase Requisition → Approve Purchase Requisition → Approved Purchase Requisition</td></tr><tr><td><strong>Routes</strong></td><td><code>…/purchase-requisiontion</code> → <code>…-review</code> → <code>/reagent/approved-purchase-requisiontion</code></td></tr><tr><td><strong>Role</strong></td><td>raise as <code>Hadi02</code>, approve as <code>Kabir02</code></td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>UAT window — approval is irreversible</td></tr></tbody></table>
+<p><strong>Steps</strong></p>
+<ol><li>Raise a requisition for a known quantity, say 10.</li><li>Approve it at a <strong>smaller</strong> quantity, say 6.</li><li>Read the Approved Purchase Requisition queue, then generate the order.</li></ol>
+<p><strong>Expected</strong> — 6 travels, not 10, on every screen after the approval, and the requisition&#39;s own <code>Order Status</code> moves. The review grid&#39;s <code>StockQty | Req.Qty | ApprovedQty</code> triplet is what the approver decides on, so all three must be right at the moment of approval.</p>
+<h3>RGW-PRC-06 — One requisition across two suppliers splits, and nothing is counted twice</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Supplier Wise Order Generate (<code>/reagent/supplierwise-order-generate</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>UAT window</td></tr></tbody></table>
+<p><strong>Steps</strong> — approve a requisition carrying items from two suppliers and generate orders.</p>
+<p><strong>Expected</strong> — one order per supplier, each carrying only that supplier&#39;s lines, and the quantities across the orders summing to exactly the approved quantities.</p>
+<h3>RGW-PRC-07 — Stock Receive is where stock appears, and it appears once</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Stock Receive (<code>/reagent/stock-receive</code>, headed &quot;Stock Entry&quot;)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>UAT window — this creates inventory and a payable</td></tr></tbody></table>
+<p><strong>Pre-condition</strong> — an open purchase order; opening stock and the Product Ledger balance noted.</p>
+<p><strong>Steps</strong></p>
+<ol><li>Enter the PO number, store, supplier invoice and challan numbers.</li><li>Add a line with batch, expiry, purchase rate, quantity, discount % and VAT %.</li><li>Save, and read Stock Receive Dashboard, Current Stock and Product Ledger.</li></ol>
+<p><strong>Expected</strong> — the quantity appears <strong>once</strong>, against the batch and expiry entered; the line&#39;s G.Total matches <code>qty × rate − disc + VAT</code>; the Product Ledger shows one <code>In</code> movement with that voucher and that batch, and a balance raised by exactly the quantity received.</p>
+<h3>RGW-PRC-08 — Receiving against a cut approval cannot exceed what was approved</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Stock Receive</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Steps</strong> — against an order approved for 6, try to receive 10.</p>
+<p><strong>Expected</strong> — refused, naming the approved quantity. Over-receipt is how a payable grows past what anyone authorised.</p>
+<h3>RGW-PRC-09 — An expiry in the past is refused at the point of receipt</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Stock Receive</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Related to <code>RM_B_03</code> (expired reagent is still counted and still valued)</td></tr></tbody></table>
+<p><strong>Steps</strong> — enter a batch whose expiry is yesterday.</p>
+<p><strong>Expected</strong> — refused at entry. Stock that arrives expired is stock no dashboard can later report honestly, and <code>RM_B_03</code> shows the reporting side does not catch it.</p>
+<h3>RGW-PRC-10 — The draft queue does not create stock</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Stock Receive — <strong>Save Draft</strong> and the <strong>Drafts</strong> button (showing 8 on this build)</td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr></tbody></table>
+<p><strong>Expected</strong> — a draft moves no stock, appears on no dashboard, and reloads with every field as left. Eight drafts are already sitting on this server; confirm none of them has moved anything.</p>
+<hr>
+<h2>Chain B — distribution</h2>
+<h3>RGW-DST-01 — There is a way to add an indent line, and it is discoverable</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Reagent Indents (<code>/reagent/reagent-indent</code>, headed &quot;Store Indent&quot;)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td><strong>Defect — <code>RM_B_09</code>, still standing</strong></td></tr></tbody></table>
+<p><strong>Steps</strong> — open the screen and look for the control that puts the typed product and quantity into the line grid.</p>
+<p><strong>Expected</strong> — a labelled control. <strong>Actual</strong> — the form carries Indent To, Department, Priority, Product, Item Description and Quantity, the grid carries <code>Srl.No | Brand Extension | Quantity | Remarks</code>, and the only two buttons on the screen are the module name and <strong>Save</strong>. There is no Add button and no <code>+</code> icon anywhere.</p>
+<h3>RGW-DST-02 — An indent reaches the review queue with what was asked for</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Reagent Indents → Indent Review and Approval</td></tr><tr><td><strong>Routes</strong></td><td><code>/reagent/reagent-indent</code> → <code>/reagent/indent-review-and-approval</code></td></tr><tr><td><strong>Role</strong></td><td>raise as <code>NurAlom02</code>, review as <code>Kabir02</code></td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>Already half-covered by <code>RM_IND_04</code> (<code>REAGENT_INDENT=1</code>), which raises a pending indent and finds it again</td></tr></tbody></table>
+<p><strong>Expected</strong> — the review grid lists it with the store, department, lab and priority it was raised with, and <code>Req.Qty</code> equal to what was typed. <code>StockQty</code> is read from the serving store at the moment of review, not from when the indent was raised.</p>
+<h3>RGW-DST-03 — Approving less than was asked is honoured all the way to the lab</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Indent Review → Issue → Issue Acknowledgement</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>UAT window — approval and issue both move stock</td></tr></tbody></table>
+<p><strong>Steps</strong></p>
+<ol><li>Raise an indent for 10.</li><li>Approve 6.</li><li>Serve 4 on the Issue screen.</li><li>Acknowledge 4 in the lab.</li></ol>
+<p><strong>Expected</strong> — each screen shows the chain honestly: <code>Req.Qty 10 | ApprovedQty 6</code> on review, <code>Qty 6 | ServedQty 4</code> on issue, <code>ApprovedQty 6 | ServedQty 4 | Acknowledged Qty 4</code> on acknowledgement. The main store falls by 4, not 6 or 10. The indent stays open for the outstanding 2.</p>
+<h3>RGW-DST-04 — A partial issue leaves the indent open, and the remainder can be served later</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Issue (<code>/reagent/issues</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Expected</strong> — after serving 4 of 6, the indent&#39;s <code>Status</code> says partially served and the remaining 2 can be served in a second pass that neither re-serves the first 4 nor exceeds 6.</p>
+<h3>RGW-DST-05 — The lab cannot acknowledge more than was served</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Issue Acknowledgement (<code>/reagent/issue-aknowledgement</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Steps</strong> — against a served quantity of 4, enter an acknowledged quantity of 6.</p>
+<p><strong>Expected</strong> — refused. An acknowledgement above the served quantity creates stock in the department out of nothing.</p>
+<h3>RGW-DST-06 — A short acknowledgement is visible as a discrepancy, not silently absorbed</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Issue Acknowledgement → Issue Dashboard → Product Ledger</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Steps</strong> — serve 4, acknowledge 3.</p>
+<p><strong>Expected</strong> — the missing 1 is reported somewhere a person will see it. Whichever of the two stores carries it afterwards, the Product Ledger shows it: a store that has already shipped it and a lab that has not received it cannot both be right.</p>
+<h3>RGW-DST-07 — Transfer Indent moves stock between stores without creating or destroying any</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Transfer Indent (<code>/reagent/transfer-indent</code>) → PR-Indent (<code>/reagent/pr-indent</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Expected</strong> — the sending store falls by exactly what the receiving store rises by, and the Product Ledger carries one <code>Out</code> and one <code>In</code> for the same voucher.</p>
+<h3>RGW-DST-08 — Return to Main Store reverses an issue and is acknowledged</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Return to Main Store (<code>/reagent/store-return</code>) → Store Return Acknowledgement (<code>/reagent/store-return-acknowledgement</code>)</td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr></tbody></table>
+<p><strong>Expected</strong> — the department falls, the main store rises only once the return is acknowledged, and the returned batch keeps its original expiry rather than being re-dated on the way back.</p>
+<h3>RGW-DST-09 — Supplier Return reduces stock and is reflected against the payable</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Supplier Return (<code>/reagent/supplier-return</code>) → Supplier Return Dashboard</td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr></tbody></table>
+<p><strong>Expected</strong> — stock falls by the returned quantity, the dashboard lists the return against the supplier and the original receipt, and the value returned is the value it was received at.</p>
+<hr>
+<h2>Chain C — consumption</h2>
+<h3>RGW-CON-01 — A mapped test draws exactly its mapped quantity, once</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Reagent and Test Mapping → the diagnostic chain → Reagent Consumption → Product Ledger</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Cross-reference</strong></td><td>This is <code>RGT-CON-01</code> in <a href="07-reagent.md">07-reagent.md</a>, restated here because the Product Ledger now makes it answerable</td></tr></tbody></table>
+<p><strong>Steps</strong> — note the mapped quantity and the ledger balance, bill and result <strong>one</strong> such test, then read Reagent Consumption and the Product Ledger for that item and date.</p>
+<p><strong>Expected</strong> — one <code>Out</code> movement of exactly the mapped quantity, and a balance lower by exactly that. The Product Ledger&#39;s <code>Type</code> and <code>Voucher No</code> say which step drew it, which is what <code>RGT-CON-02</code> asks for and no other screen answers.</p>
+<h3>RGW-CON-02 — A cancelled test does not consume</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Steps</strong> — bill a mapped test, then cancel it through Investigation Cancel.</p>
+<p><strong>Expected</strong> — no <code>Out</code> movement, or an <code>Out</code> followed by a matching <code>In</code> that names the cancellation. A cancelled test that still consumes is a permanent, invisible drift.</p>
+<h3>RGW-CON-03 — Manual use and mapped consumption are not both counted</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Re-Agent Uses (<code>/reagentmanagement/reagent-manual-use</code>) → Reagent Consumption</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Steps</strong> — record a manual use of an item that is also mapped to a test, on a day that test was billed.</p>
+<p><strong>Expected</strong> — the day&#39;s consumption is the sum of the two, each appearing once. Double counting here is the most likely source of the discrepancy <code>RGT-CON-01</code> was raised about.</p>
+<h3>RGW-CON-04 — An adjustment is traceable to a reason and a person</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Reagent Adjustment (<code>/reagent/reagent-adjustment</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Expected</strong> — the adjustment appears in the Product Ledger with the user who made it and a reason, and moves the balance by exactly the figure entered. An adjustment that cannot be attributed is a hole in the audit trail large enough to hide any of the above.</p>
+<hr>
+<h2>Reporting, and the screens that answer &quot;where did it go&quot;</h2>
+<h3>RGW-RPT-01 — Product Ledger reconciles to Current Stock</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Product Ledger (<code>/reagent/product-ledger</code>) vs Reagent Current Stock (<code>/reagent/current-stock</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>New spec — the suite does not know this screen</td></tr></tbody></table>
+<p><strong>Expected</strong> — for any item and store, the ledger&#39;s closing <code>Balance</code> equals the quantity Current Stock reports. Every <code>In</code> and <code>Out</code> traces to a voucher that exists on the screen that created it.</p>
+<h3>RGW-RPT-02 — The Stock Dashboard dates an item by its <em>earliest</em> expiry</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Reagent Stock Dashboard (<code>/reagent/stock-dashboard</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td><strong>Defect — <code>RM_B_01</code>, still standing</strong></td></tr></tbody></table>
+<p><strong>Expected</strong> — a multi-batch item is dated by the batch that expires <strong>first</strong>, and appears in &quot;Expiring ≤6 months&quot; when that batch does.</p>
+<h3>RGW-RPT-03 — The two stock dashboards value the same stock the same way</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Reagent Stock Dashboard vs Sub-store Dashboard (<code>/reagent/sub-store-dashboard</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td><strong>Defect — <code>RM_B_02</code>, still standing</strong>; covered by <code>RM_STK_07</code> (<code>test.fail</code>)</td></tr></tbody></table>
+<h3>RGW-RPT-04 — Expired stock is excluded from value and from availability</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Current Stock, Stock Dashboard, Expiry Product Dashboard (<code>/reagent/expire-dashboard</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td><strong>Defect — <code>RM_B_03</code>, still standing</strong></td></tr></tbody></table>
+<p><strong>Expected</strong> — an expired batch is not offered to an indent, not counted as stock on hand, and not carried at full value.</p>
+<hr>
+<h2>Masters, navigation and access</h2>
+<h3>RGW-MST-01 — A brand extension carries the three figures everything else depends on</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Brand Extension (<code>/reagent/brand-extension</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Expected</strong> — purchase price, sale price and reorder level are all present and editable, and a change to the reorder level changes what the ROL Dashboard lists.</p>
+<h3>RGW-MST-02 — A brand extension in use cannot be deleted out from under it</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Brand Extension</td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr></tbody></table>
+<p><strong>Expected</strong> — deletion is refused while open indents, orders or stock exist against it, and the refusal says what is holding it.</p>
+<h3>RGW-NAV-01 — Every screen the sidebar offers is known to the suite</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>the module menu</td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td><strong>Changed — <code>RM_NAV_01</code> fails on this build</strong></td></tr></tbody></table>
+<p><strong>Expected</strong> — the sidebar&#39;s 39 entries and <code>REAGENT_ROUTES</code> agree. <strong>Actual</strong> — <code>/reagent/product-ledger</code> is on the menu and not in <code>REAGENT_ROUTES</code>, so the suite has never opened it.</p>
+<h3>RGW-NAV-02 — Every screen says which screen it is</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr><tr><td><strong>Build status</strong></td><td><strong>Defect — <code>RM_B_04</code>, still standing, still exactly four screens</strong></td></tr></tbody></table>
+<p>Approved Purchase Requisition, Supplier Wise Order Generate, Indent Acknowledgement and Issue Acknowledgement draw no heading of any kind.</p>
+<h3>RGW-ACC-01 — A role cannot reach by URL what its menu withholds</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td><strong>Defect — <code>RM_B_12</code>, the Supplier master is served to roles whose menu withholds it</strong></td></tr><tr><td><strong>Automation</strong></td><td><code>RM_ACC_02</code>, <code>RM_ACC_03</code></td></tr></tbody></table>
+<p><strong>Expected</strong> — every withheld route answers &quot;Access Denied&quot;, as the rest of the module already does.</p>
+<h3>RGW-ACC-02 — The approval steps are not available to the person who raised the document</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Purchase Requisition / Approve Purchase Requisition, Reagent Indents / Indent Review</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>Not covered at all today</td></tr></tbody></table>
+<p><strong>Expected</strong> — a Reagent Executive who raises an indent cannot approve it, and a Purchase Officer who raises a requisition cannot approve that. Separation of duties is the only control standing between a requisition and a payable, and no test currently asserts it.</p>
+</body></html>

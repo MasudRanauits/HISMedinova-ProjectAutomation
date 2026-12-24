@@ -39,6 +39,20 @@ const listed = (rows: SampleRow[], name: string) => names(rows).some((n) => n.in
  */
 const PENDING = /not collected/i;
 
+/**
+ * How many times "Print Label" is pressed before the collection is believed.
+ *
+ * The press does not always take: it goes through, the server answers, the
+ * grid redraws, and every status still reads "Not Collected" — with no
+ * snackbar either way, so a failed press and a successful one look identical
+ * (`E2E_B_07`). Re-printing a label for a sample already collected is a
+ * reprint and changes no status, so the extra passes cost nothing. The E2E
+ * stage has pressed this way since it was written; this is the same thing on
+ * the diagnostic side, which had been pressing once and reporting the app's
+ * bad day as a broken chain.
+ */
+const COLLECT_PASSES = 3;
+
 /** One test's status, by name. Fails saying so if the invoice has no such test. */
 const statusOf = (rows: SampleRow[], name: string): string => {
   const row = rows.find((r) => r.testName.toUpperCase().includes(name.toUpperCase()));
@@ -83,8 +97,45 @@ test.describe('Partial sample collection', () => {
 
     test.skip(!SHOULD_COLLECT, 'SAMPLE_COLLECT=0: stopping before anything is collected');
 
-    await samples.collectSelected();
-    (await samples.snackbars()).forEach((m) => console.log(`snackbar: ${m}`));
+    // Pressed more than once if it has to be — see COLLECT_PASSES. The invoice
+    // is re-opened and re-ticked to the first batch before each extra press,
+    // because selecting an invoice ticks **every** row: pressing again without
+    // that would collect the batch this test is deliberately leaving behind,
+    // and the "still pending" half of the assertions below would then be
+    // failing on something the test had done to itself.
+    let afterFirst: SampleRow[] = [];
+
+    for (let pass = 1; pass <= COLLECT_PASSES; pass++) {
+      if (pass > 1) {
+        await samples.goto();
+        await samples.filterBy('All Patient');
+        await samples.searchInvoice(data.invoiceNo);
+        await samples.selectInvoice(data.invoiceNo);
+        await samples.selectOnly(data.firstBatch);
+      }
+
+      await samples.clearSnackbars();
+      await samples.collectSelected();
+      const said = await samples.snackbars();
+      said.forEach((m) => console.log(`snackbar: ${m}`));
+      if (!said.length) console.log(`pass ${pass}: the screen said nothing about the collection`);
+
+      await samples.goto();
+      await samples.filterBy('All Patient');
+      await samples.searchInvoice(data.invoiceNo);
+      await samples.selectInvoice(data.invoiceNo);
+
+      afterFirst = await samples.rows();
+      report(`after collecting the first batch (pass ${pass})`, afterFirst);
+
+      const stillPending = data.firstBatch.filter((name) => PENDING.test(statusOf(afterFirst, name)));
+      if (!stillPending.length) break;
+
+      console.log(
+        `pass ${pass}: ticked and printed, still "Not Collected" — ${stillPending.join(', ')} (E2E_B_07)`,
+      );
+    }
+
     await page.screenshot({ path: 'test-results/sample-collection-first-batch.png', fullPage: true });
 
     // --- what the print did to the rows ---
@@ -110,12 +161,6 @@ test.describe('Partial sample collection', () => {
     // it is scrolled to. The list is narrowed to this invoice first instead:
     // without that, a row that is genuinely there reads as missing, and one
     // that is genuinely gone reads as gone for the wrong reason.
-    await samples.goto();
-    await samples.filterBy('All Patient');
-    await samples.searchInvoice(data.invoiceNo);
-    await samples.selectInvoice(data.invoiceNo);
-    const afterFirst = await samples.rows();
-    report('after collecting the first batch', afterFirst);
     expect(afterFirst.length).toBe(data.firstBatch.length + data.secondBatch.length);
     data.firstBatch.forEach((name) =>
       expect(
@@ -419,28 +464,51 @@ test.describe('Sample collection — negative', () => {
   // --- printing with nothing chosen ---------------------------------------
 
   /**
-   * The refusal is an inline message beside the buttons, not a snackbar — which
-   * is why an earlier pass that only watched the snackbars concluded, wrongly,
-   * that these two buttons were silent.
+   * The refusal, caught however the screen chooses to say it.
+   *
+   * It was an inline message beside the buttons and is a **snackbar** on this
+   * build — "Please select Investigation Invoice." — which is on screen for
+   * about a second. Waiting for it as visible text therefore never finds it,
+   * and SC_N_11 and SC_N_12 both failed reporting a screen that had refused
+   * them perfectly well. The recorder in utils/snackbars watches the DOM at
+   * 150ms and catches it; the inline text is still checked first, so this
+   * keeps working if the message moves back.
    */
-  const pleaseSelect = (page: Page) => page.getByText(/please select investigation invoice/i);
+  const REFUSAL = /please select.*investigation invoice/i;
+
+  const expectRefusal = async (page: Page, samples: SampleCollectionPage) => {
+    const inline = page.getByText(REFUSAL);
+    if (await inline.count()) {
+      await expect(inline.first()).toBeVisible({ timeout: 15_000 });
+      return;
+    }
+
+    const said = await samples.snackbarsMatching(REFUSAL, 15_000);
+    said.forEach((m: string) => console.log(`the screen said: ${m}`));
+    expect(
+      said.join(' | '),
+      'pressing it with nothing selected should be refused, inline or in a snackbar',
+    ).toMatch(REFUSAL);
+  };
 
   test('SC_N_11 Print Token warns when no patient is selected', async ({ page }) => {
     const samples = await open(page);
 
     await samples.searchInvoice(MISSING_INVOICE); // guarantees no row is selected
+    await samples.clearSnackbars();
     await samples.printToken.click();
 
-    await expect(pleaseSelect(page)).toBeVisible({ timeout: 15_000 });
+    await expectRefusal(page, samples);
   });
 
   test('SC_N_12 Print Label warns when no invoice is selected', async ({ page }) => {
     const samples = await open(page);
 
     await samples.searchInvoice(MISSING_INVOICE);
+    await samples.clearSnackbars();
     await samples.printLabel.click();
 
-    await expect(pleaseSelect(page)).toBeVisible({ timeout: 15_000 });
+    await expectRefusal(page, samples);
   });
 
   test('SC_N_12b Print Label with an invoice open but no test ticked', async () => {
@@ -560,7 +628,13 @@ test.describe('Sample collection — negative', () => {
     console.log(`double-click said: ${JSON.stringify(await samples.snackbars())}`);
     // Whether a second token was written is a database question the UI cannot
     // answer; what this checks is that the screen survives the double press.
-    await expect(samples.printToken).toBeEnabled();
+    //
+    // Given time to come back rather than asked once: the button disables
+    // itself while the press is in flight and re-enables when the answer
+    // lands, so a single read taken a moment too early reports a screen that
+    // is working as one that has seized up. Probed on 2026-12-24 it was enabled
+    // again well inside this allowance, and still enabled forty seconds later.
+    await expect(samples.printToken).toBeEnabled({ timeout: 60_000 });
     await expect(samples.invoiceGrid).toBeVisible();
   });
 

@@ -53,12 +53,16 @@ test.describe('RM_IND — store indent to issue', () => {
     const indent = new ReagentIndentPage(page);
     await indent.goto();
 
-    await expect(indent.indentTo, 'no store picker').toBeVisible();
+    await expect(indent.indentTo.root, 'no store picker').toBeVisible();
     await expect(indent.priority, 'no priority picker').toBeVisible();
     await expect(indent.quantity, 'no quantity box').toBeVisible();
     await expect(indent.save, 'no Save button').toBeVisible();
 
-    const stores = await indent.optionsOf(indent.indentTo);
+    // Off the lookup's own panel, not off a `<select>`. Read as a select, this
+    // line returned the Department list and reported it as the stores on
+    // offer — "Indent To offers 9 stores: Reagent, Engineering, ICT…" — and
+    // the case passed while checking the wrong control.
+    const stores = await indent.storesOnOffer();
     const departments = await indent.optionsOf(indent.department);
     const priorities = await indent.optionsOf(indent.priority);
     console.log(`"Indent To" offers ${stores.length} stores: ${stores.join(', ')}`);
@@ -106,7 +110,7 @@ test.describe('RM_IND — store indent to issue', () => {
     // This screen is the slowest in the module to fill its pickers — around
     // fifteen seconds after it is otherwise drawn. `optionsOf` waits.
 
-    const stores = (await transfer.optionsOf(transfer.indentTo)).filter((s) => s && !/^select\s/i.test(s));
+    const stores = (await transfer.storesOnOffer()).filter((s) => s && !/^select\s/i.test(s));
     console.log(`transfer indent offers ${stores.length} stores: ${stores.join(', ')}`);
     expect(stores.length, 'the transfer indent picker is empty').toBeGreaterThan(0);
 

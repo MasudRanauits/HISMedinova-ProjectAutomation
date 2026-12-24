@@ -58,7 +58,23 @@ test.describe('RM_PRC — requisition to receipt', () => {
 
     await expect(page.locator('[name="model.Note"]'), 'no Note field').toHaveCount(1);
     await expect(page.locator('[name="model.TermsOfCondition"]'), 'no Terms Of Condition field').toHaveCount(1);
-    await expect(page.locator('[name="model.StoreDeptId"]'), 'no department picker').toHaveCount(1);
+    // Found by its label, not by `[name="model.StoreDeptId"]`. The build
+    // surveyed on 23 Dec 2026 draws the same picker with no `name` attribute at
+    // all, and a test that addresses it by the old handle reports "no
+    // department picker" on a screen that plainly has one.
+    const dept = page
+      .locator('div.form-group, .col')
+      .filter({ has: page.locator('label').filter({ hasText: /^Dept$/ }) })
+      .first()
+      .locator('select');
+    await expect(dept, 'no department picker').toHaveCount(1);
+
+    // RGW_B_01: the list opens on a lookup failure rendered as a department,
+    // and it can be chosen. Reported rather than asserted, so this case keeps
+    // answering the question it is named for.
+    const departments = await dept.locator('option').allInnerTexts();
+    const notFound = departments.map((d) => d.replace(/\s+/g, ' ').trim()).filter((d) => /not found/i.test(d));
+    notFound.forEach((d) => console.log(`  DEPT LIST OFFERS AN ERROR AS AN OPTION: "${d}" (RGW_B_01)`));
 
     const columns = await pr.columns();
     console.log(`requisition columns: ${columns.join(' | ')}`);
@@ -89,13 +105,15 @@ test.describe('RM_PRC — requisition to receipt', () => {
     const said = await pr.waitForSnackbar(/please|required|select|fill|item/i, 20_000);
     said.forEach((m) => console.log(`snackbar: ${m}`));
 
-    // "Please fill grid." is the refusal. Note what else is in the list:
-    // every one of these screens announces "Successful Fetched!" on load, so
-    // a test that looks for the absence of the word "success" here fails
-    // against a screen that refused correctly.
+    // The refusal is "Please add at least one item." on this build and was
+    // "Please fill grid." before it, so both shapes are accepted: the question
+    // is whether the save was refused, not how the refusal is worded. Note
+    // what else is in the list — every one of these screens announces
+    // "Successful Fetched!" on load, so a test that looks for the absence of
+    // the word "success" here fails against a screen that refused correctly.
     expect(said.length, 'pressing Save on an empty requisition said nothing at all').toBeGreaterThan(0);
     expect(said.join(' '), 'an empty requisition was not refused — it may have been raised').toMatch(
-      /please fill|required|select/i,
+      /please fill|please add|required|select|at least one/i,
     );
     expect(said.join(' '), 'an empty requisition appears to have been saved').not.toMatch(
       /sav(ed|e)\s*success|successfully\s*sav|requisition\s*(created|generated)/i,
@@ -159,7 +177,10 @@ test.describe('RM_PRC — requisition to receipt', () => {
     await expect(po.tab(/add order/i)).toBeVisible();
     await expect(po.tab(/verify order/i)).toBeVisible();
 
-    await expect(page.locator('[name="model.OrderNo"]'), 'no order number field').toHaveCount(1);
+    // By its placeholder, not by `[name="model.OrderNo"]`: the box is still
+    // there, labelled "Order No" and prompting "OrderNo", and carries no `name`
+    // attribute at all on this build. The two fields below kept theirs.
+    await expect(page.locator('input[placeholder="OrderNo"]'), 'no order number field').toHaveCount(1);
     await expect(page.locator('#Qty'), 'no quantity field').toHaveCount(1);
     await expect(page.locator('[name="_SelectedBrandItem.PurchasePrice"]'), 'no rate field').toHaveCount(1);
 
@@ -186,23 +207,56 @@ test.describe('RM_PRC — requisition to receipt', () => {
     await expect(page.locator('[name="model.SupplierChallanNo"]'), 'no challan no').toHaveCount(1);
     await expect(page.locator('[name="model.StoreId"]'), 'no receiving store').toHaveCount(1);
 
-    // The batch and expiry live on the per-line modal rather than the form.
+    // The batch still lives on the per-line modal. The expiry has moved out of
+    // it onto the form itself, as `Entry.ExpiryText`, so either is accepted —
+    // what matters to RM_B_01 and RM_B_03 is that the screen asks for both
+    // somewhere, not which half of the screen it asks on.
     await expect(page.locator('[name="ModalBatchNo"]'), 'no batch no').toHaveCount(1);
-    await expect(page.locator('[name="ModalExpDate"]'), 'no expiry date').toHaveCount(1);
+    await expect(
+      page.locator('[name="Entry.ExpiryText"], [name="ModalExpDate"], #Exp_Date'),
+      'no expiry date',
+    ).not.toHaveCount(0);
 
-    // The money: discount, VAT and a grand total the payable is raised from.
-    for (const name of ['DiscPercent', 'VatPercent', 'GTotal', 'DueAmount']) {
-      await expect(page.locator(`[name="${name}"]`), `no ${name} field`).toHaveCount(1);
+    // The money. Addressed by id rather than by name: the discount and VAT
+    // boxes are bound to `Entry.DiscPercent` and `Entry.VatPercent` on this
+    // build where they were `DiscPercent` and `VatPercent` before, and the
+    // line total carries an id and no name at all. The ids have not moved.
+    for (const id of ['DiscPercent', 'VatPercent', 'GTotal']) {
+      await expect(page.locator(`#${id}`), `no ${id} field`).toHaveCount(1);
     }
+
+    // What the payable is settled against. The form draws Line total, Discount,
+    // VAT and Paid; none of the four carries a name, so they are read off their
+    // labels and reported rather than asserted one by one.
+    const money = await page.evaluate(() =>
+      Array.prototype.slice
+        .call(document.querySelectorAll('label'))
+        .map((l) => (l.textContent || '').replace(/\s+/g, ' ').trim())
+        .filter((t) => /^(line total|discount|vat|paid|due)/i.test(t)),
+    );
+    console.log(`stock receive totals: ${money.join(' | ') || '(none)'}`);
 
     const columns = await receive.columns();
     console.log(`stock receive columns: ${columns.join(' | ')}`);
-    expect(columns.some((c) => /exp\.?\s*date/i.test(c))).toBe(true);
+    // The line grid heads the two together as "Exp / Batch" on this build and
+    // headed the expiry alone as "Exp.Date" before. Either answers the
+    // question, which is whether a received line shows when it expires.
+    expect(
+      columns.some((c) => /exp\.?\s*date|exp\s*\/\s*batch/i.test(c)),
+      `no expiry column on the stock receive grid. It carries: ${columns.join(' | ')}`,
+    ).toBe(true);
 
     // Save Draft is what makes this screen recoverable — a receipt is long
     // enough to type that losing it to a dropped circuit matters.
     await expect(receive.button(/save draft/i), 'no Save Draft').toBeVisible();
-    await expect(receive.button(/draft list/i), 'no Draft List').toBeVisible();
+    // The way back to a saved draft is headed "Drafts" with a count on it —
+    // "Drafts 8" on this server — where it read "Draft List" before. Matched on
+    // the element rather than on the button role: it is drawn as a link styled
+    // as a button, so `getByRole('button')` does not see it.
+    await expect(
+      page.locator('button, a.btn, a[role="button"]').filter({ hasText: /^\s*drafts?\b|draft list/i }).first(),
+      'no way back to the drafts',
+    ).toBeVisible();
   });
 
   /**
@@ -218,7 +272,19 @@ test.describe('RM_PRC — requisition to receipt', () => {
     await receive.recordSnackbars();
 
     await receive.clearSnackbars();
-    await receive.button(/^save$/i).click();
+    // The commit button is "Save & Print" on this build and was "Save" before.
+    // Both are named exactly, rather than matching `/^save/`, so that **Save
+    // Draft** — which is beside them and does write something — can never be
+    // the button this test presses.
+    //
+    // Scoped to `:visible` because this screen renders its form twice over and
+    // leaves one copy hidden: by role alone the first match is the hidden
+    // one's button, which is found and then never becomes clickable.
+    await page
+      .locator('button:visible')
+      .filter({ hasText: /^\s*(save\s*&\s*print|save)\s*$/i })
+      .first()
+      .click();
     const said = await receive.waitForSnackbar(/please|required|select|fill|item|supplier/i, 20_000);
     said.forEach((m) => console.log(`snackbar: ${m}`));
 

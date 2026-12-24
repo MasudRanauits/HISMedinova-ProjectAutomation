@@ -49,7 +49,7 @@ test.describe('LAB result entry', () => {
     // --- every result on the report ---
     const entered = await results.fillEveryResult();
     const typed = entered.filter((e) => e.kind === 'text');
-    const picked = entered.filter((e) => e.kind === 'select');
+    const picked = entered.filter((e) => e.kind !== 'text');
     console.log(`filled ${typed.length} typed field(s) and chose ${picked.length} from a list`);
     departments.forEach((d) =>
       console.log(`  ${d}: ${entered.filter((e) => e.department === d).length} result(s)`),

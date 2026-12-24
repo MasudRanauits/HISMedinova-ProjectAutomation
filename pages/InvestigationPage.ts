@@ -277,9 +277,23 @@ export class InvestigationPage {
         }
 
         index = match ? texts.findIndex((t) => match.test(t)) : 0;
-        // The list arrived and simply does not hold what was asked for. Retyping
-        // the same query cannot change that, so stop and say so.
-        if (index < 0) break;
+        if (index < 0) {
+          // The list arrived and does not hold what was asked for. Retyping the
+          // same query usually cannot change that — except on the last round,
+          // because a list that is still being fetched is briefly a *settled*
+          // list of the one entry the box already held. D. Category does
+          // exactly this: it reads "N/A" alone for a moment before the
+          // categories land, and TC-59 failed on that one reading with
+          // "matched /^General Discount$/i after 1 of 3 attempts; last list:
+          // N/A". So a short list is given one more round before it is
+          // believed, and a list with several entries in it is believed at
+          // once.
+          if (attempt < attempts && texts.length <= 1) {
+            stalled = `the list held only ${texts.join(', ') || '(nothing)'}`;
+            continue;
+          }
+          break;
+        }
 
         // Bounded on purpose. A click waits for the element to hold still, and a
         // list still being rebuilt never does — with no timeout that wait runs
@@ -600,6 +614,52 @@ export class InvestigationPage {
   async post() {
     await this.postButton.scrollIntoViewIfNeeded();
     await this.postButton.click();
+  }
+
+  /**
+   * The "Patients registered with <number>" picker, answered.
+   *
+   * Typing a mobile number somebody is already registered on raises a modal
+   * listing them, with a **Select** against each and a **New patient** button
+   * under the list. It arrives a beat after the mobile is typed, so it lands on
+   * whatever is done next — and it is a `.modal show` over the whole form, so
+   * until it is answered every click on POST is swallowed by it.
+   *
+   * The suite bills one fixed number (`valid.mobile` in
+   * test-data/patients.json), so by now that number has a list behind it and
+   * the picker comes up on every form the number is typed into. **New patient**
+   * is the answer that leaves the demographics as typed; `Select` would post
+   * the bill against whoever was picked instead.
+   *
+   * Comes back `false` when no picker appeared, which is the ordinary case for
+   * a number nobody is registered on.
+   */
+  async answerPatientPicker(mobile: string, timeout = 12_000): Promise<boolean> {
+    const picker = this.page
+      .locator('div[role="dialog"], .modal')
+      .filter({ hasText: new RegExp(`Patients registered with\\s*${mobile}`, 'i') })
+      .first();
+
+    const shown = await picker
+      .waitFor({ state: 'visible', timeout })
+      .then(() => true)
+      .catch(() => false);
+
+    if (!shown) return false;
+
+    const listed = await picker.locator('tbody tr').allInnerTexts();
+    console.log(`the patient picker came up for ${mobile}, listing ${listed.length}:`);
+    listed.forEach((row) => console.log(`  ${row.replace(/\s+/g, ' ').trim()}`));
+
+    const asNew = picker.getByRole('button', { name: /^new patient$/i }).first();
+    await expect(asNew, 'the picker offered no "New patient" button').toBeVisible({ timeout: 15_000 });
+    await asNew.click();
+    await expect(picker, 'the picker stayed up after "New patient" was pressed').toBeHidden({
+      timeout: 30_000,
+    });
+
+    console.log('answered the picker with "New patient"');
+    return true;
   }
 
   /**

@@ -4,10 +4,14 @@ import { clearSnackbars, readSnackbars, recordSnackbars, waitForSnackbar } from 
 
 /** One result field on the report, as the form renders it. */
 export type ResultField = {
-  /** The field's own id — `edit-text-<guid>` for a typed result. */
+  /** The field's own id — `edit-text-<guid>` typed, `rop-<hex>` picked. */
   id: string;
-  /** A typed result, or one picked from a fixed list. */
-  kind: 'text' | 'select';
+  /**
+   * A typed result, one chosen from a plain `<select>`, or one chosen from the
+   * report's own searchable list — see `choosePickOption` for what separates
+   * the last from the other two.
+   */
+  kind: 'text' | 'select' | 'pick';
   department: string;
   /** The test the field belongs to, named as the report heads it, e.g.
    * "SERUM LIPID PROFILE (FASTING) - 165847". */
@@ -270,12 +274,21 @@ export class LabResultEntryPage {
           node.matches?.('input.form-control.form-control-sm') || node.matches?.('select.form-select');
         if (!isField || !department || !node.id) continue;
 
+        // A `rop-input` is a text box only in its markup: it searches a list
+        // and records nothing until one is clicked. Typing into it as though it
+        // were a typed result is how a result reaches the saved report blank.
+        const kind: ResultField["kind"] =
+          node.tagName === "SELECT" ? "select" : node.classList?.contains("rop-input") ? "pick" : "text";
+
         out.push({
           id: node.id,
-          kind: node.tagName === 'SELECT' ? 'select' : 'text',
+          kind,
           department,
           test: currentTest,
-          value: node.value ?? '',
+          // Trimmed: a picker is written back with a leading space, so an
+          // untrimmed read makes " " look like a result and " Positive" look
+          // different from the entry that was clicked.
+          value: (node.value ?? "").replace(/s+/g, " ").trim(),
         });
       }
 
@@ -380,7 +393,10 @@ export class LabResultEntryPage {
 
   /**
    * Fills every result on the report: 1, 2, 3 … down the typed fields, and a
-   * value chosen off the list for each of the rest.
+   * value chosen off the list for each of the rest — the plain `<select>`s
+   * through `chooseOption`, the searchable `rop` boxes through
+   * `choosePickOption`. The fields are taken in the order the report draws
+   * them, so the report fills from the top down the way a technologist works.
    *
    * The numbering runs across the whole report rather than restarting per
    * department, so each field's number says where it sits overall and the same
@@ -407,7 +423,10 @@ export class LabResultEntryPage {
         continue;
       }
 
-      const value = await this.chooseOption(field.id, field.value);
+      const value =
+        field.kind === "pick"
+          ? await this.choosePickOption(field.id, field.value)
+          : await this.chooseOption(field.id, field.value);
       entered.push({ ...field, value });
     }
 
@@ -454,16 +473,130 @@ export class LabResultEntryPage {
   }
 
   /**
+   * Picks a value off one of the report's searchable lists and returns it.
+   *
+   * These are neither `<select>`s nor the Radzen dropdowns the Technologist box
+   * uses. The report draws them as
+   *
+   * ```html
+   * <div class="rop">
+   *   <input class="form-control form-control-sm result-nav rop-input" placeholder="Search…">
+   *   <span class="rop-caret" title="Show options">…</span>
+   *   <div class="rop-menu" id="<inputId>-menu">
+   *     <div class="rop-item">Watery</div> …
+   *   </div>
+   * </div>
+   * ```
+   *
+   * and the menu is drawn only while the box is open. **Nothing is recorded
+   * until an item is clicked**: text left in the box is text the server never
+   * sees, so a result "entered" by typing reaches the saved report blank. That
+   * is not a theoretical risk — it is what the Done tab showed for every one of
+   * these fields while the suite treated them as typed results.
+   *
+   * Clicking the box does not open the list; the caret does, and typing filters
+   * what is open. So this presses the caret to see everything on offer, decides
+   * from the full list, then types the entry to narrow it — the way the box
+   * asks to be used — and clicks the row. The value is read back from the box
+   * afterwards, because the click is the only thing that commits it.
+   *
+   * A list with nothing usable on it is left alone and the box closed, rather
+   * than a placeholder being chosen over a real result.
+   */
+  protected async choosePickOption(id: string, current: string): Promise<string> {
+    const input = this.field(id);
+    const caret = this.page.locator(`div.rop:has(input[id="${id}"]) span.rop-caret`).first();
+    const menu = this.page.locator(`[id="${id}-menu"]`);
+    const items = menu.locator('.rop-item');
+
+    /** What the box is holding, less the leading space it is written back with. */
+    const shown = async () => (await input.inputValue()).replace(/\s+/g, ' ').trim();
+    const offered = async () =>
+      (await items.allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
+
+    await input.scrollIntoViewIfNeeded();
+
+    let wanted: string | undefined;
+
+    // Three goes at it. The first two narrow the list by typing, which is how
+    // the box asks to be used; the last takes the entry straight off the open
+    // list, which is what still works when the circuit is dropping keystrokes —
+    // a "Present" typed into a busy form arrives as "Pre ent", the menu is
+    // filtered on that, and the click lands on nothing.
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      // Each go starts from an empty box and the full list.
+      await input.fill('');
+      await this.page.waitForTimeout(300);
+      if (!(await menu.isVisible().catch(() => false))) await caret.click();
+      await expect(menu, `the picker ${id} did not open when its caret was pressed`).toBeVisible({
+        timeout: 30_000,
+      });
+
+      const all = await offered();
+
+      if (wanted === undefined) {
+        // The same order of preference the `<select>` lists get: a real finding
+        // first, anything else that says something second, never a placeholder.
+        const usable = all.filter((t) => !PLACEHOLDER_OPTION.test(t));
+        const findings = usable.filter((t) => !NOT_A_FINDING.test(t));
+        wanted = findings.find((t) => t !== current) ?? usable.find((t) => t !== current) ?? usable[0];
+
+        if (wanted === undefined) {
+          // Closed rather than left hanging: an open menu covers the field below.
+          await this.page.keyboard.press('Escape');
+          return current;
+        }
+      }
+
+      if (attempt < 3) {
+        // Typed a key at a time rather than filled: the filter runs over the
+        // circuit on every keystroke, and a value set in one go outruns it.
+        await input.pressSequentially(wanted, { delay: 40 });
+        await this.page.waitForTimeout(800);
+        // A dropped keystroke leaves the box holding something else, and the
+        // list filtered on that. Starting over is cheaper than unpicking it.
+        if ((await shown()) !== wanted) continue;
+      }
+
+      // Matched on the full text rather than by regular expression: these
+      // entries carry "(+)", "(++)" and the like, which no regexp should have
+      // to escape.
+      const index = (await offered()).indexOf(wanted);
+      if (index < 0) continue;
+
+      await items.nth(index).click();
+      await this.page.waitForTimeout(500);
+
+      // The click is what commits the choice, so the box is what is believed —
+      // not what was asked for.
+      if ((await shown()) === wanted) return wanted;
+    }
+
+    expect(
+      await shown(),
+      `"${wanted}" is on offer for ${id} and would not take in three tries — twice by typing it, ` +
+        `once by taking it straight off the open list.`,
+    ).toBe(wanted);
+
+    return wanted as string;
+  }
+
+  /**
    * Gives a real result to every list still sitting on a placeholder.
    *
    * A list reading "..." has no result on it — the report looks filled while
    * saying nothing. This is the pathologist's repair: find those, put a genuine
    * finding on each, and report what moved. Lists that already hold a result
    * are left exactly as the lab set them.
+   *
+   * Both kinds of list are swept, and the searchable ones matter more here than
+   * the `<select>`s: a `rop` box left blank is the ordinary state of one the
+   * lab typed into instead of picking from, and it reads as unfilled because it
+   * is.
    */
   async replacePlaceholderSelections(): Promise<{ id: string; test: string; from: string; to: string }[]> {
     const blank = (await this.fields()).filter(
-      (f) => f.kind === 'select' && PLACEHOLDER_OPTION.test(f.value),
+      (f) => (f.kind === "select" || f.kind === "pick") && PLACEHOLDER_OPTION.test(f.value),
     );
 
     const changed: { id: string; test: string; from: string; to: string }[] = [];
@@ -471,7 +604,10 @@ export class LabResultEntryPage {
     for (const field of blank) {
       const control = this.field(field.id);
       await control.scrollIntoViewIfNeeded();
-      const to = await this.chooseOption(field.id, field.value);
+      const to =
+        field.kind === "pick"
+          ? await this.choosePickOption(field.id, field.value)
+          : await this.chooseOption(field.id, field.value);
       changed.push({ id: field.id, test: field.test, from: field.value, to });
     }
 

@@ -317,7 +317,49 @@ export class CorporatePatientPage extends InvestigationPage {
     return Number(value);
   }
 
-  /** The corporate strip, in full. */
+  /**
+   * The corporate strip, read until it stops moving.
+   *
+   * Every figure on this strip is recalculated by the server, and the answer
+   * lands a second or two after whatever provoked it. A read taken straight
+   * after typing a discount therefore returns the *undiscounted* strip — and a
+   * caller that then works out a payment from it is working from a bill that
+   * is about to change underneath it. That is how TC-C01 came to pay 468
+   * against a G.Total of 936 and then find the bill had become 895: nothing
+   * was wrong with the bill, the discount simply had not landed when it was
+   * read.
+   *
+   * The same settling `settledTotals` does for Billing One, over the four
+   * figures this strip carries.
+   */
+  async settledCorporateTotals(
+    stableReads = 3,
+    interval = 1_000,
+    timeout = 45_000,
+  ): Promise<CorporateTotals> {
+    const deadline = Date.now() + timeout;
+    let previous = await this.corporateTotals();
+    let agreed = 1;
+
+    while (Date.now() < deadline) {
+      await this.page.waitForTimeout(interval);
+      const current = await this.corporateTotals();
+      const same =
+        current.corporateBilling === previous.corporateBilling &&
+        current.total === previous.total &&
+        current.discountable === previous.discountable &&
+        current.gTotal === previous.gTotal &&
+        current.due === previous.due;
+
+      agreed = same ? agreed + 1 : 1;
+      previous = current;
+      if (agreed >= stableReads) return current;
+    }
+
+    return previous;
+  }
+
+  /** The corporate strip, in full, as it reads right now. */
   async corporateTotals(): Promise<CorporateTotals> {
     // "Corporate billing" heads the panel rather than sitting in the strip, so
     // it is the one figure still read as text.

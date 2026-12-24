@@ -1,6 +1,6 @@
 import { Locator, Page, expect } from '@playwright/test';
 import { settledCount } from '../utils/blazor';
-import { ReagentPage } from './ReagentPage';
+import { ReagentLookup, ReagentPage } from './ReagentPage';
 
 /** One line of the indent being built. */
 export type IndentLine = { srl: string; brandExtension: string; quantity: string; remarks: string };
@@ -20,7 +20,6 @@ export type IndentLine = { srl: string; brandExtension: string; quantity: string
  * department dropped, so it uses this object too.
  */
 export class ReagentIndentPage extends ReagentPage {
-  readonly indentTo: Locator;
   readonly department: Locator;
   readonly priority: Locator;
   readonly itemDescription: Locator;
@@ -32,11 +31,20 @@ export class ReagentIndentPage extends ReagentPage {
   constructor(page: Page, screen: 'reagentIndent' | 'transferIndent' = 'reagentIndent') {
     super(page, screen);
 
-    // Plain selects, unlabelled in the markup, in page order: the store, the
-    // department, then Priority — which is the only one of the three the app
-    // bothers to name.
-    this.indentTo = page.locator('select').nth(0);
-    this.department = page.locator('select').nth(1);
+    // The store — "Indent To" here, "Sub Store" on a transfer — is a Radzen
+    // lookup on this build where it used to be a plain select. That left two
+    // selects on the screen rather than three, and addressing them by position
+    // shifted all three controls along by one: the store took the department's
+    // value, the department took the priority's, and the run reported "indent
+    // to: Reagent, department: Routine" without anything failing. So they are
+    // found by their labels now, and the store by `indentToLookup` below.
+    //
+    this.department = page
+      .locator('div.form-group, .col')
+      .filter({ has: page.locator('label').filter({ hasText: /^Department$/ }) })
+      .first()
+      .locator('select')
+      .first();
     this.priority = page.locator('select[name="Priority"]');
 
     this.itemDescription = page.locator('input[name="_SelectedBrandDetail.Name"]');
@@ -50,13 +58,38 @@ export class ReagentIndentPage extends ReagentPage {
     this.lineRows = this.lineGrid.locator('tbody tr');
   }
 
-  /** The product lookup — the only Radzen dropdown on the screen. */
-  get product() {
-    return this.lookup(0);
+  /**
+   * The product lookup.
+   *
+   * Found by its label rather than by position: it is the second Radzen
+   * dropdown on Store Indent and the third on Transfer Indent, and this class
+   * drives both. `lookup(0)` searched the store catalogue for a reagent on
+   * both screens, which is why "sodium" came back offering one blank row.
+   */
+  get product(): ReagentLookup {
+    return this.lookupFor(/^Product$/);
+  }
+
+  /**
+   * The store the indent is raised against — "Indent To" on Store Indent,
+   * "Sub Store" on Transfer Indent. A Radzen lookup on this build.
+   */
+  get indentTo(): ReagentLookup {
+    return this.lookupFor(/^(Indent To|Sub Store)$/);
+  }
+
+  /** The store names the picker offers for a query, or for none. */
+  async storesOnOffer(query = ''): Promise<string[]> {
+    if (query) {
+      await this.indentTo.search(query);
+    } else {
+      await this.indentTo.open();
+    }
+    return this.indentTo.candidates();
   }
 
   async selectIndentTo(preferred?: string): Promise<string> {
-    return this.chooseFrom(this.indentTo, preferred, 'store');
+    return this.indentTo.pick(preferred ?? '', preferred);
   }
 
   async selectDepartment(preferred = 'Reagent'): Promise<string> {
@@ -100,7 +133,15 @@ export class ReagentIndentPage extends ReagentPage {
     // still rewriting loses the keystrokes.
     await expect(this.itemDescription).not.toHaveValue('', { timeout: 30_000 });
 
-    await this.quantity.fill(String(qty));
+    // Typed, not filled. `fill()` sets the value and raises one input event,
+    // which this box's binding does not act on — the model stays empty and
+    // Enter is answered with "Please insert Quantity" over a box that visibly
+    // holds the number. Typing it a key at a time is what the binding sees.
+    await this.quantity.click();
+    await this.quantity.fill('');
+    await this.quantity.pressSequentially(String(qty), { delay: 120 });
+    await expect(this.quantity).toHaveValue(String(qty));
+
     // Enter, not a button. See the note on the class.
     await this.quantity.press('Enter');
 

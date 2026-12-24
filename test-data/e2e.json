@@ -9,9 +9,9 @@
     "ageYears": 36,
     "mobile": "01784066929"
   },
-  "nameSequence": 20,
+  "nameSequence": 27,
   "_invoiceNote": "Written back by the first stage so the later stages can be re-run on their own (--project=e2e --no-deps --grep '03'). Left alone otherwise; a full run rewrites it. E2E_INVOICE aims the later stages at a particular bill for one run.",
-  "invoiceNo": "2612130200005",
+  "invoiceNo": "2612240200022",
   "referredBy": {
     "query": "JESSY",
     "match": "JESSY J ROZARIO"
@@ -62,6 +62,11 @@
   "_microbiologyNote": "Stage 07, the culture and sensitivity report. 'cultureResult' is 'G' for growth or 'NG' for no growth; G is what makes the organism, the colony counts and the antibiogram mean anything, so the C/S message is chosen to match it. 'antibioticCount' cells of the antibiogram's column A are filled with S, R or I at random — only column A, because B and C belong to a second and third organism and the app leaves them disabled. The seed is printed and can be handed back through E2E_CS_SEED to repeat a run exactly.",
   "microbiology": {
     "cultureResult": "G",
+    "_organismNote": "Organism Isolated A is an autocomplete over the organism master rather than the short fixed list it used to be, so it takes a query to type and a match to pick with, the same convention the rest of this file uses. 'co' offers about thirty suggestions and 'sta' fourteen. The master spells the same organism several ways — 'Escherichia coli' sits beside 'E.coli (scanty growth)' — so the match is deliberately loose: any of them is a real organism and the stage is testing the screen, not the master data.",
+    "organism": {
+      "query": "co",
+      "match": "coli"
+    },
     "csMessage": {
       "query": "Culture",
       "match": "growth of"

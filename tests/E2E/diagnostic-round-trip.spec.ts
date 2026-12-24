@@ -240,42 +240,13 @@ async function addTest(
 /**
  * Answers the "Patients registered with …" picker, if it comes up.
  *
- * OPD Investigation Entry raises this modal when the mobile number typed into
- * the demographics row already has patients against it: a table of them, a
- * **Select** on each row, and a **New patient** button beneath. This suite is
- * registering someone new each run, so it presses New patient.
- *
- * The modal is not instant — it arrives a beat after the field is blurred, by
- * which time the test has usually moved on — so this waits a little for it and
- * returns quietly when nothing comes. The patients it lists are logged either
- * way: on a shared number that list is the evidence for E2E_B_08.
+ * The modal itself, and why it has to be answered, are described on
+ * InvestigationPage.answerPatientPicker — this suite keeps a wrapper only so
+ * the call below reads as it always has. The patients it lists are logged
+ * either way: on a shared number that list is the evidence for E2E_B_08.
  */
-async function answerPatientPicker(page: Page, mobile: string, timeout = 12_000) {
-  const picker = page
-    .locator('div[role="dialog"], .modal')
-    .filter({ hasText: new RegExp(`Patients registered with\\s*${mobile}`, 'i') })
-    .first();
-
-  const shown = await picker
-    .waitFor({ state: 'visible', timeout })
-    .then(() => true)
-    .catch(() => false);
-
-  if (!shown) return false;
-
-  const listed = await picker.locator('tbody tr').allInnerTexts();
-  console.log(`the patient picker came up for ${mobile}, listing ${listed.length}:`);
-  listed.forEach((row) => console.log(`  ${row.replace(/\s+/g, ' ').trim()}`));
-
-  const asNew = picker.getByRole('button', { name: /^new patient$/i }).first();
-  await expect(asNew, 'the picker offered no "New patient" button').toBeVisible({ timeout: 15_000 });
-  await asNew.click();
-  await expect(picker, 'the picker stayed up after "New patient" was pressed').toBeHidden({
-    timeout: 30_000,
-  });
-
-  console.log('answered the picker with "New patient"');
-  return true;
+async function answerPatientPicker(investigation: InvestigationPage, mobile: string) {
+  return investigation.answerPatientPicker(mobile);
 }
 
 /**
@@ -583,7 +554,7 @@ test.describe('Diagnostic round trip, end to end', () => {
       //
       // This suite registers someone new every time, so it answers **New
       // patient**.
-      await answerPatientPicker(page, details.mobile);
+      await answerPatientPicker(investigation, details.mobile);
 
       // Read back rather than assumed. Every one of these fields round-trips
       // over the circuit and the server decides what it keeps — the name comes
@@ -1314,7 +1285,7 @@ test.describe('Diagnostic round trip, end to end', () => {
       repaired.forEach((r) => console.log(`  placeholder on ${r.test}: "${r.from}" -> "${r.to}"`));
 
       const stillBlank = (await finalize.fields()).filter(
-        (f) => f.kind === 'select' && /^(|\.{2,}|-+)$/.test(f.value),
+        (f) => f.kind !== 'text' && /^(|\.{2,}|-+)$/.test(f.value),
       );
       expect(
         stillBlank.map((f) => `${f.test}:${f.id}`),
@@ -1553,7 +1524,18 @@ test.describe('Diagnostic round trip, end to end', () => {
       console.log(`pathologist: ${await cs.selectPathologist()}`);
       console.log(`technologist: ${await cs.selectTechnologist()}`);
 
-      console.log(`organism isolated A: ${await cs.selectNamed('Organism Isolated A', random)}`);
+      // Organism Isolated A is an autocomplete over the organism master on
+      // this build, not the `<select>` it used to be, so it is typed at
+      // rather than chosen from — see `pickOrganism`.
+      const organism = await cs.pickOrganism(
+        'Organism Isolated A',
+        matcher(e2e.microbiology.organism).query,
+        matcher(e2e.microbiology.organism).match,
+      );
+      console.log(`organism isolated A: ${organism}`);
+      expect(await cs.organism('Organism Isolated A'), 'the organism box is empty after picking one').not.toBe(
+        '',
+      );
       console.log(`colony count: ${await cs.selectNamed('Colony Count', random)}`);
       console.log(`colony count B: ${await cs.selectNamed('Colony Count B', random)}`);
 

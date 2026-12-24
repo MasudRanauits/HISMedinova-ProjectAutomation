@@ -84,8 +84,34 @@ async function signIn(browser: Browser, key: Role['key']): Promise<{ page: Page;
   // when the app is idle and does not when the suite has been hammering it —
   // and a slow redirect then fails as "expected /Account/Login, got /", which
   // reads like a session that is somehow already valid.
-  await page.goto(ROUTES.login, { waitUntil: 'domcontentloaded' });
-  await expect(login.usernameInput).toBeVisible({ timeout: 90_000 });
+  // Asked more than once, because the app sometimes answers a browser that has
+  // never been here with "Welcome back! You are already logged in. Redirecting
+  // to the home page…" — and then does not redirect. The context is new and
+  // carries no identity cookie, so the claim is simply wrong; asking again
+  // gets the form. Established by probing: a cookie-less context is served the
+  // form every time from outside the runner, and a signed-in context elsewhere
+  // in the same browser makes no difference to it. See the blocker in
+  // bug-report/reagent-management-findings.md, which is the same defect from
+  // the other side.
+  let served = false;
+  for (let attempt = 1; attempt <= 3 && !served; attempt++) {
+    await page.goto(ROUTES.login, { waitUntil: 'domcontentloaded' });
+    served = await login.usernameInput
+      .waitFor({ state: 'visible', timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+
+    if (!served) {
+      const said = (await page.innerText('body').catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 120);
+      console.log(`the sign-in form did not come up (attempt ${attempt} of 3). The page said: ${said}`);
+    }
+  }
+
+  expect(
+    served,
+    `the sign-in form was never served for ${key}. The app answers a browser with no session as though it ` +
+      `already had one, and then does not redirect — see the sign-in blocker in the reagent findings.`,
+  ).toBe(true);
 
   await login.login(account.username, account.password);
   await login.expectLoggedIn();

@@ -40,7 +40,16 @@ test.describe('RM_STK — stock reporting', () => {
 
     const onArrival = await dash.selectedStore();
     console.log(`the store picker opens on: ${JSON.stringify(onArrival)}`);
-    expect(onArrival, 'the dashboard opened with a store already chosen').toMatch(/select/i);
+
+    // The picker used to open on a "Select Store" prompt and now opens blank,
+    // so both are allowed: either says no store has been chosen, which is the
+    // only thing this assertion is about. A real store name here would mean the
+    // zeroes below belong to something, and the rest of the test would be
+    // asking the wrong question.
+    expect(
+      onArrival === '' || /select/i.test(onArrival),
+      `the dashboard opened with a store already chosen: "${onArrival}"`,
+    ).toBe(true);
 
     const chips = await dash.statusChips();
     console.log(`on arrival: ${chips.map((c) => `${c.label}=${c.count}`).join(', ')}`);
@@ -209,6 +218,16 @@ test.describe('RM_STK — stock reporting', () => {
     const window = await expiry.optionsOf(expiry.subGroup);
     console.log(`expiry windows on offer: ${window.join(', ')}`);
 
+    // Filtered to **Expired**, which is where the undated rows are. The screen
+    // opens on "All (<= 90 days)", and a store with nothing due in ninety days
+    // draws an empty grid — on which the assertion below has nothing to
+    // contradict and this `test.fail` passes for the wrong reason, reading on
+    // the report as though RM_B_11 had been fixed.
+    const expired = window.find((w) => /^expired$/i.test(w));
+    expect(expired, `no "Expired" window on offer. The screen offers: ${window.join(', ')}`).toBeTruthy();
+    await expiry.subGroup.selectOption({ label: expired as string });
+    await expiry.rowCount({ allowEmpty: true });
+
     const columns = await expiry.columns();
     console.log(`expiry columns: ${columns.join(' | ')}`);
     for (const wanted of [/product\s*name/i, /batch\s*no/i, /exp\.?\s*date/i, /cur\.?\s*stock/i]) {
@@ -216,7 +235,16 @@ test.describe('RM_STK — stock reporting', () => {
     }
 
     const rows = await expiry.rowTexts();
-    console.log(`${rows.length} expiring batches listed`);
+    console.log(`${rows.length} expired batches listed for ${store}`);
+
+    // Nothing listed is not evidence either way, and this test is marked
+    // `test.fail` — so passing on an empty grid would announce a defect fixed
+    // that was never looked at. Skipped instead, saying which store was empty.
+    test.skip(
+      rows.length === 0,
+      `${store} has no expired batches, so there is nothing here to date. Point ` +
+        `reagent.json store.preferred at a store that has some.`,
+    );
 
     const undated: string[] = [];
     for (const row of await expiry.rows.all()) {
