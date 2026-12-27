@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Reagent management — the end-to-end round trip</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.55 "Segoe UI", system-ui, sans-serif; color: #101828; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 10px; }
+  h2 { font-size: 14pt; margin: 26px 0 10px; padding-bottom: 5px; border-bottom: 2px solid #101828;
+       break-after: avoid; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin: 18px 0 6px; break-after: avoid; page-break-after: avoid; }
+  h4 { font-size: 9.5pt; margin: 10px 0 3px; text-transform: uppercase; letter-spacing: .05em; color: #475467; }
+  p { margin: 0 0 8px; }
+  a { color: #175cd3; text-decoration: none; }
+  code { font-family: Consolas, monospace; font-size: .9em; background: #f2f4f7; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, monospace; font-size: 9pt; line-height: 1.45; background: #f9fafb;
+        border: 1px solid #eaecf0; border-left: 3px solid #475467; border-radius: 4px;
+        padding: 9px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+        break-inside: avoid; page-break-inside: avoid; margin: 0 0 10px; }
+  blockquote { margin: 0 0 10px; padding: 8px 12px; background: #fef3f2; border-left: 3px solid #b42318;
+               color: #101828; font-size: 10pt; break-inside: avoid; }
+  .id { font-family: Consolas, monospace; background: #101828; color: #fff; padding: 1px 7px;
+        border-radius: 3px; font-size: 10pt; margin-right: 8px; }
+  .sev { color: #fff; font-size: 8.5pt; padding: 2px 8px; border-radius: 10px;
+         text-transform: uppercase; letter-spacing: .04em; }
+  table { border-collapse: collapse; width: 100%; font-size: 10pt; margin: 0 0 12px;
+          break-inside: avoid; page-break-inside: avoid; }
+  th { text-align: left; border-bottom: 1.5px solid #101828; padding: 5px 6px; font-size: 9.5pt;
+       text-transform: uppercase; letter-spacing: .04em; color: #475467; }
+  td { border-top: 1px solid #eaecf0; padding: 5px 6px; vertical-align: top; }
+  table.pairs td:first-child { width: 120px; color: #475467; }
+  ul, ol { margin: 0 0 10px; padding-left: 20px; }
+  li { margin-bottom: 5px; }
+  hr { border: 0; border-top: 1px solid #eaecf0; margin: 20px 0; }
+  figure { margin: 0 0 12px; break-inside: avoid; page-break-inside: avoid; }
+  img { max-width: 100%; max-height: 105mm; border: 1px solid #d0d5dd; border-radius: 4px;
+        display: block; }
+  figcaption { font-size: 9pt; color: #475467; margin-top: 4px; }
+  .missing { font-size: 9.5pt; color: #b54708; background: #fffaeb; border: 1px dashed #fec84b;
+             border-radius: 4px; padding: 8px 10px; }
+</style></head>
+<body>
+<h1>Reagent management — the end-to-end round trip</h1>
+<blockquote>One reagent, one batch, one journey: from a shortfall on the ROL Dashboard to a supplier&#39;s delivery, into the main store, down to a lab bench, through a billed test, and back out again as a return — with the Product Ledger made to agree at the end. Written against the UAT build at <code>202.4.101.118:1115</code>, surveyed 23 December 2026, and against the module as <a href="../tests/Re-agent/">tests/Re-agent/</a> and <a href="../pages/">pages/</a> already model it.</blockquote>
+<h2>What this file is, and what it is not</h2>
+<p>Three documents now cover this module, and they ask three different questions.</p>
+<table class="grid"><thead><tr><th>File</th><th>Question</th></tr></thead><tbody><tr><td><a href="07-reagent.md">07-reagent.md</a></td><td>Do the five change requests raised on 13 December behave as asked?</td></tr><tr><td><a href="09-reagent-workflow.md">09-reagent-workflow.md</a></td><td>Does each chain — procurement, distribution, consumption — behave correctly <em>in itself</em>?</td></tr><tr><td><strong>This file</strong></td><td>Does <strong>one quantity</strong> survive the whole module intact, from supplier to bench to ledger?</td></tr></tbody></table>
+<p>The difference is the seam. <code>09</code> walks each chain and asks the right questions inside it; it does not join the chains, so nothing in it notices if 15 units are received into the main store and 14 are the most the distribution chain can ever see. This file is the join. It follows a single brand extension through <strong>fourteen stages</strong> and asserts, at every handover, that what the last stage finished is exactly what the next stage was given.</p>
+<p>It is the reagent counterpart of <a href="../tests/E2E/diagnostic-round-trip.spec.ts">tests/E2E/diagnostic-round-trip.spec.ts</a>, which does the same for a patient: one patient, one invoice, one browser tab, eight stages, each stage the next one&#39;s setup. The shape is deliberately the same, so a tester who has run one can run the other.</p>
+<p><strong>Every stage here commits.</strong> A requisition becomes a payable, a receipt creates inventory, an issue moves stock off a shelf, a consumption cannot be un-consumed. Nothing below can be undone from the UI. So this is a <strong>UAT-window document first and an automation target second</strong>: the quantities are small on purpose, the item is chosen to be cheap on purpose, and the run leaves a clean trail of vouchers that the finance side can be shown afterwards.</p>
+<hr>
+<h2>The journey</h2>
+<p>Fourteen stages, in the order the hospital performs them.</p>
+<table class="grid"><thead><tr><th>#</th><th>Stage</th><th>Screen</th><th>Route</th><th>Role</th><th>What it hands on</th></tr></thead><tbody><tr><td>01</td><td>Baseline</td><td>Product Ledger, Current Stock</td><td><code>/reagent/product-ledger</code></td><td>Admin (<code>Admin02</code>)</td><td>the opening balance every later figure is measured against</td></tr><tr><td>02</td><td>Masters</td><td>Brand Extension</td><td><code>/reagent/brand-extension</code></td><td>Admin</td><td>the subject item, its reorder level and its two prices</td></tr><tr><td>03</td><td>Shortfall</td><td>ROL Dashboard</td><td><code>/reagent/rol-brand-extionsion</code></td><td>Purchase Officer (<code>Hadi02</code>)</td><td>the item is genuinely below ROL</td></tr><tr><td>04</td><td>Requisition</td><td>Purchase Requisition</td><td><code>/reagent/purchase-requisiontion</code></td><td>Purchase Officer</td><td>a requisition for <strong>20</strong></td></tr><tr><td>05</td><td>Approval</td><td>Approve Purchase Requisition</td><td><code>/reagent/purchase-requisiontion-review</code></td><td>In-Charge (<code>Kabir02</code>)</td><td>an approval cut to <strong>15</strong></td></tr><tr><td>06</td><td>Order</td><td>Supplier Wise Order Generate → Purchase Order</td><td><code>/reagent/supplierwise-order-generate</code> → <code>/reagent/purchase-order</code></td><td>Purchase Officer</td><td>a PO number for 15</td></tr><tr><td>07</td><td><strong>Receipt</strong></td><td>Stock Receive</td><td><code>/reagent/stock-receive</code></td><td>Purchase Officer</td><td><strong>15 units, one batch, one expiry — inventory exists from here</strong></td></tr><tr><td>08</td><td>Receipt seen</td><td>Stock Receive Dashboard, Current Stock, Product Ledger</td><td><code>/reagent/stock-receive-dashboard</code></td><td>Admin</td><td>one <code>In</code> of 15, balance <code>O + 15</code></td></tr><tr><td>09</td><td>Indent</td><td>Store Indent</td><td><code>/reagent/reagent-indent</code></td><td>Reagent Executive (<code>NurAlom02</code>)</td><td>the lab asks for <strong>10</strong></td></tr><tr><td>10</td><td>Indent approval</td><td>Indent Review and Approval</td><td><code>/reagent/indent-review-and-approval</code></td><td>In-Charge</td><td>approved at <strong>6</strong></td></tr><tr><td>11</td><td>Issue</td><td>Issue</td><td><code>/reagent/issues</code></td><td>In-Charge</td><td>served at <strong>4</strong></td></tr><tr><td>12</td><td>Acknowledgement</td><td>Issue Acknowledgement</td><td><code>/reagent/issue-aknowledgement</code></td><td>Reagent Executive</td><td>acknowledged at <strong>4</strong></td></tr><tr><td>13</td><td>Consumption</td><td>Reagent and Test Mapping → billing → Reagent Consumption</td><td><code>/reagent/re-agent-test-mapping</code></td><td>Admin</td><td>the mapped quantity <code>m</code> drawn once</td></tr><tr><td>14</td><td>Return</td><td>Return to Main Store → Store Return Acknowledgement</td><td><code>/reagent/store-return</code></td><td>Executive raises, In-Charge acknowledges</td><td><strong>1</strong> back to the main store</td></tr></tbody></table>
+<p>Then the reconciliation, which is the point of the whole run.</p>
+<h3>The arithmetic the run exists to prove</h3>
+<p>Write the main store&#39;s opening balance as <code>O</code>, the department&#39;s as <code>D</code>, and the mapped quantity per test as <code>m</code>.</p>
+<table class="grid"><thead><tr><th>Store</th><th>Closing balance must be</th></tr></thead><tbody><tr><td>Main store</td><td><code>O + 15 − 4 + 1</code> = <strong><code>O + 12</code></strong></td></tr><tr><td>Department</td><td><code>D + 4 − m − 1</code></td></tr></tbody></table>
+<p>Nothing else is acceptable. <code>O + 11</code> means the return was never acknowledged into stock; <code>O + 20</code> means the cut approval was ignored at receipt; <code>D + 4 − 2m</code> means consumption was counted twice, which is exactly what change request 14 was raised about. The Product Ledger is the only screen in the module that carries a running balance, so it is the screen that settles all of this — and the suite has never opened it (<code>RM_NAV_01</code>).</p>
+<h3>Four quantities, and why they are all different</h3>
+<p>The chain is deliberately run with a cut at every step: asked 20 → approved 15, then asked 10 → approved 6 → served 4 → acknowledged 4. A round trip where every number is the same number passes even when the app is carrying one figure forward and ignoring the rest. These figures are chosen so that any screen quoting the wrong one is visible at a glance.</p>
+<hr>
+<h2>Before the run</h2>
+<p><strong>Accounts</strong> — four, from <a href="../test-data/users.example.json">test-data/users.example.json</a>; the passwords live in <code>test-data/users.json</code>, which is not in the repository. A role whose password has not been filled in blocks the stages that need it, and the table says which.</p>
+<table class="grid"><thead><tr><th>Account</th><th>Role</th><th>Needed for</th></tr></thead><tbody><tr><td><code>NurAlom02</code></td><td>Reagent Executive</td><td>09, 12, 14 (raise)</td></tr><tr><td><code>Kabir02</code></td><td>In-Charge (Reagent)</td><td>05, 10, 11, 14 (acknowledge)</td></tr><tr><td><code>Hadi02</code></td><td>Purchase Officer (Re-Agent)</td><td>03, 04, 06, 07</td></tr><tr><td><code>Admin02</code></td><td>Administrator</td><td>01, 02, 08, 13, reconciliation</td></tr></tbody></table>
+<p><strong>The subject item</strong> — one brand extension, chosen on these grounds: cheap, in a group the lab will not miss, mapped to a lab test (stage 13 needs the mapping), and already below its reorder level or able to be put below it by editing the reorder level in stage 02. <a href="../test-data/reagent.json">test-data/reagent.json</a> names <code>sodium</code> / <code>Sodium</code> as the suite&#39;s preferred lookup; it is a reasonable default, but confirm the mapping before committing to it, because an unmapped item makes stage 13 untestable.</p>
+<p><strong>Routes, typed not clicked</strong> — four are misspelled in the app itself (<code>requisiontion</code>, <code>acess</code>, <code>aknowledgement</code>, <code>extionsion</code>) and three sit on <code>/reagentmanagement/</code> rather than <code>/reagent/</code>. Take them from <a href="../utils/constants.ts">utils/constants.ts</a>.</p>
+<p><strong>Three traps that will cost an afternoon if they are not known in advance.</strong></p>
+<ol><li><strong>The indent has no Add button.</strong> On Store Indent, pressing <strong>Enter in the Quantity box</strong> is what puts a line on the grid. There is no <code>+</code> icon and no labelled control anywhere on the screen. This is <code>RM_B_09</code> / <code>RGW-DST-01</code>, still standing, and it is the single least discoverable thing in the module.</li><li><strong>Every screen announces &quot;Successful Fetched!&quot; when it loads.</strong> A save confirmation has to be read as something other than that, or a save that never happened reads as a success. The durable evidence is the line grid emptying, not the toast — the toast is gone in about a second.</li><li><strong>The date pickers do not agree on a format.</strong> The review screens show <code>26-11-2026</code>; the dashboards show <code>26 Nov 2026</code>. flatpickr parses what it is given against its own format, so typing <code>12-11-2026</code> into a dashboard picker lands silently on <strong>12 January</strong>, and the run then reports on a date nobody asked for. Read the format off the value already in the box.</li></ol>
+<p><strong>Standing caution</strong> — <code>RM_B_01</code> has the Stock Dashboard dating a multi-batch item by the batch that expires <em>last</em>, and <code>RM_B_02</code> has the Stock Dashboard and the Sub-store Dashboard valuing the same stock differently. Reconcile against <strong>Product Ledger and Current Stock</strong>, not against the Stock Dashboard, or the run will chase a discrepancy that belongs to a defect already filed. See <a href="../bug-report/reagent-management-findings.md">reagent-management-findings.md</a>.</p>
+<hr>
+<h2>Stage 01 — Baseline</h2>
+<h3>RGE-01 — The opening balance is recorded before anything moves</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Product Ledger (<code>/reagent/product-ledger</code>), Reagent Current Stock (<code>/reagent/current-stock</code>)</td></tr><tr><td><strong>Role</strong></td><td>Administrator (<code>Admin02</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong> — every later assertion is relative to this</td></tr><tr><td><strong>Automation</strong></td><td>Read-only, automatable today. The suite does not know Product Ledger at all</td></tr></tbody></table>
+<p><strong>Steps</strong></p>
+<ol><li>Open Product Ledger for the subject item and the main store, over a range ending today.</li><li>Record the closing <code>Balance</code>, the last <code>Voucher No</code>, and the batches on hand with their expiries.</li><li>Open Current Stock for the same item and store and record its quantity and value.</li><li>Repeat both for the receiving department.</li></ol>
+<p><strong>Expected</strong> — the ledger&#39;s closing balance equals Current Stock&#39;s quantity, for both stores. Record them as <code>O</code> and <code>D</code>. <strong>If they already disagree before the run starts, stop</strong>: the run has nothing to measure against, and the disagreement is itself the finding.</p>
+<hr>
+<h2>Stage 02 — Masters</h2>
+<h3>RGE-02 — The subject item carries the three figures the rest of the run depends on</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Brand Extension (<code>/reagent/brand-extension</code>)</td></tr><tr><td><strong>Role</strong></td><td>Administrator</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Cross-reference</strong></td><td><code>RGW-MST-01</code></td></tr></tbody></table>
+<p><strong>Expected</strong> — purchase price, sale price and reorder level are all present. Record all three: the receipt in stage 07 is checked against the purchase price, and the ROL Dashboard in stage 03 against the reorder level.</p>
+<p><strong>If the item is not below its reorder level</strong>, raise the reorder level above the current stock here, and note that you did — stage 03 then has something to find, and the edit is itself a test of <code>RGW-MST-01</code>&#39;s second half.</p>
+<hr>
+<h2>Stage 03 — Shortfall</h2>
+<h3>RGE-03 — The ROL Dashboard lists the item, and lists it truthfully</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>ROL Dashboard (<code>/reagent/rol-brand-extionsion</code>)</td></tr><tr><td><strong>Role</strong></td><td>Purchase Officer (<code>Hadi02</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td><code>RM_STK_04</code> already asserts every row is below its level; this stage adds the handover</td></tr></tbody></table>
+<p><strong>Expected</strong> — the subject item appears, its <code>CurStock</code> equals the <code>O</code> recorded in stage 01, and its <code>ROL</code> equals the reorder level recorded in stage 02. Three screens, one figure, and this is the first chance to catch them disagreeing.</p>
+<p><strong>Seam</strong> — raising the requisition from this row has to carry the item and the store forward without retyping (<code>RGW-PRC-01</code>). If it does not, record that and raise the requisition by hand; the run continues.</p>
+<hr>
+<h2>Stage 04 — Requisition</h2>
+<h3>RGE-04 — A requisition for 20 is raised, and is complete</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Purchase Requisition (<code>/reagent/purchase-requisiontion</code>)</td></tr><tr><td><strong>Role</strong></td><td>Purchase Officer</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>UAT window — this is the first step toward a payable</td></tr></tbody></table>
+<p><strong>Steps</strong></p>
+<ol><li>Set store, <strong>Dept</strong>, supplier, terms and payment basis.</li><li>Add the subject item at quantity <strong>20</strong>.</li><li>Read the line&#39;s <code>Current Stock</code> and <code>Total Price</code>, then Save.</li><li>Record the requisition number.</li></ol>
+<p><strong>Expected</strong> — the line&#39;s <code>Current Stock</code> equals <code>O</code>, <code>Total Price</code> equals <code>20 × purchase price</code>, and the save is confirmed by something other than &quot;Successful Fetched!&quot;.</p>
+<p><strong>Known defect in the path</strong> — the <strong>Dept</strong> list&#39;s first entry reads <code>Reagent department not found</code>, and it is selectable (<code>RGW-PRC-03</code>). Choose a real department and record that the bad entry is still there.</p>
+<hr>
+<h2>Stage 05 — Approval, cut</h2>
+<h3>RGE-05 — Approving 15 of 20 is what travels onward</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Approve Purchase Requisition (<code>/reagent/purchase-requisiontion-review</code>) → Approved Purchase Requisition (<code>/reagent/approved-purchase-requisiontion</code>)</td></tr><tr><td><strong>Role</strong></td><td><strong>In-Charge (<code>Kabir02</code>)</strong> — not the officer who raised it</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>UAT window — approval is irreversible</td></tr></tbody></table>
+<p><strong>Steps</strong></p>
+<ol><li>Sign in as the In-Charge and find the requisition from stage 04.</li><li>Read <code>StockQty | Req.Qty | ApprovedQty</code>; confirm <code>StockQty = O</code> and <code>Req.Qty = 20</code>.</li><li>Approve at <strong>15</strong>.</li><li>Open Approved Purchase Requisition.</li></ol>
+<p><strong>Expected</strong> — 15, not 20, on every screen after this one, and the requisition&#39;s <code>Order Status</code> moves. The three-figure triplet has to be right <em>at the moment of approval</em>, because it is the only thing the approver sees.</p>
+<p><strong>Seam, and a control worth its own case</strong> — the officer who raised the requisition must not be able to approve it. See <code>RGE-NEG-01</code>.</p>
+<hr>
+<h2>Stage 06 — Order</h2>
+<h3>RGE-06 — The order carries the approved 15 and nothing else</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Supplier Wise Order Generate (<code>/reagent/supplierwise-order-generate</code>) → Purchase Order (<code>/reagent/purchase-order</code>) → Purchase Order Dashboard</td></tr><tr><td><strong>Role</strong></td><td>Purchase Officer</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Expected</strong> — one order against the subject supplier, carrying the subject item at <strong>15</strong> at the rate approved. The PO appears on the Purchase Order Dashboard with that quantity and an open status. Record the PO number: stage 07 is entered against it.</p>
+<p><strong>Note</strong> — Supplier Wise Order Generate draws no heading of any kind (<code>RM_B_04</code>). Confirm you are on it by the route.</p>
+<hr>
+<h2>Stage 07 — Receipt, where stock is created</h2>
+<h3>RGE-07 — 15 units arrive, once, against one batch and one expiry</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Stock Receive (<code>/reagent/stock-receive</code>, headed &quot;Stock Entry&quot;)</td></tr><tr><td><strong>Role</strong></td><td>Purchase Officer</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong> — the one stage in the run that creates inventory</td></tr><tr><td><strong>Automation</strong></td><td>UAT only. Never automate unguarded; this writes a payable</td></tr></tbody></table>
+<p><strong>Steps</strong></p>
+<ol><li>Enter the PO number from stage 06, the store, and the supplier invoice and challan numbers.</li><li>Add the line with <strong>batch</strong> (use a run-identifiable batch number), <strong>expiry</strong> at least eight months out, purchase rate, quantity <strong>15</strong>, discount % and VAT %.</li><li>Read the line&#39;s <code>G.Total</code>, then Save, and record the SRV number.</li></ol>
+<p><strong>Expected</strong></p>
+<ul><li><code>G.Total</code> = <code>qty × rate − discount + VAT</code>.</li><li>The quantity appears <strong>once</strong>. A second line for the same batch, or a doubled quantity, is a defect and ends the run.</li><li>The batch and expiry entered are the batch and expiry stored — not re-dated, not defaulted.</li></ul>
+<p>An expiry comfortably in the future is chosen deliberately: <code>RM_B_03</code> has expired stock still counted and still valued, so a short-dated batch would make the reconciliation ambiguous. Testing the past-expiry refusal is <code>RGE-NEG-02</code>, run separately.</p>
+<hr>
+<h2>Stage 08 — The receipt as the rest of the module sees it</h2>
+<h3>RGE-08 — One <code>In</code> of 15, and three screens that agree</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Stock Receive Dashboard (<code>/reagent/stock-receive-dashboard</code>), Current Stock, Product Ledger</td></tr><tr><td><strong>Role</strong></td><td>Administrator</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>Read-only, automatable</td></tr></tbody></table>
+<p><strong>Expected</strong></p>
+<ul><li>Stock Receive Dashboard lists the SRV from stage 07 against the PO and the supplier, at 15.</li><li>Current Stock reports <code>O + 15</code>.</li><li>Product Ledger shows exactly <strong>one</strong> <code>In</code> movement, carrying that voucher number, that batch, that expiry and the user who received it, with <code>Balance</code> = <code>O + 15</code>.</li></ul>
+<p><strong>Reconcile here, not on the Stock Dashboard.</strong> <code>RM_B_01</code> and <code>RM_B_02</code> both live on that screen. Open it anyway and record what it says — a multi-batch item dated by the batch that expires <em>last</em> is <code>RM_B_01</code> reproducing on live data, which is worth having in the run&#39;s evidence.</p>
+<hr>
+<h2>Stage 09 — The lab asks</h2>
+<h3>RGE-09 — An indent for 10 is raised and reaches the review queue</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Store Indent (<code>/reagent/reagent-indent</code>)</td></tr><tr><td><strong>Role</strong></td><td>Reagent Executive (<code>NurAlom02</code>)</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>Half-covered by <code>RM_IND_04</code> (<code>REAGENT_INDENT=1</code>), which raises a pending indent and finds it again</td></tr></tbody></table>
+<p><strong>Steps</strong></p>
+<ol><li>Set <strong>Indent To</strong> (the main store holding the stock), <strong>Department</strong>, <strong>Priority</strong>.</li><li>Search the subject item in <strong>Product</strong>, wait for Item Description to fill, then type quantity <strong>10</strong> and <strong>press Enter</strong> — that is what adds the line.</li><li>Confirm the grid row reads <code>Srl.No | Brand Extension | Quantity | Remarks</code> with 10 against the subject item, and Save.</li></ol>
+<p><strong>Expected</strong> — the grid empties, which is the save. No indent number is shown anywhere, so the document has to be found on the next screen by its store, department and date.</p>
+<p><strong>Two things to type rather than paste</strong> — the quantity box&#39;s binding does not act on a pasted value; it stays empty in the model and the screen answers Enter with &quot;Please insert Quantity&quot; over a box that visibly holds the number. And the quantity must not be typed until Item Description has filled, or the keystrokes are lost to the server&#39;s rewrite.</p>
+<hr>
+<h2>Stage 10 — The store decides</h2>
+<h3>RGE-10 — Approving 6 of 10, against a stock figure that is current</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Indent Review and Approval (<code>/reagent/indent-review-and-approval</code>)</td></tr><tr><td><strong>Role</strong></td><td><strong>In-Charge (<code>Kabir02</code>)</strong></td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td><code>RM_IND_05</code> asserts the columns; the approval itself is a UAT step</td></tr></tbody></table>
+<p><strong>Expected</strong> — the indent is listed with the store, department and priority it was raised with; <code>Req.Qty</code> = 10; <code>StockQty</code> = <code>O + 15</code>, read at the moment of review and not from when the indent was raised. Approve at <strong>6</strong>.</p>
+<hr>
+<h2>Stage 11 — The store serves</h2>
+<h3>RGE-11 — Serving 4 of 6 moves 4, and leaves the indent open</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Issue (<code>/reagent/issues</code>)</td></tr><tr><td><strong>Role</strong></td><td>In-Charge</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Expected</strong></p>
+<ul><li>The issue screen shows <code>Qty 6 | ServedQty 4</code>.</li><li>The main store falls by <strong>4</strong> — not 6, not 10. Current Stock reads <code>O + 11</code>.</li><li>Product Ledger carries one <code>Out</code> of 4 against the issue voucher, naming the batch received in stage 07.</li><li>The indent&#39;s status says partially served, and the outstanding 2 remain servable (<code>RGW-DST-04</code>).</li></ul>
+<hr>
+<h2>Stage 12 — The lab receives</h2>
+<h3>RGE-12 — Acknowledging 4 puts 4 in the department, and no more</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Issue Acknowledgement (<code>/reagent/issue-aknowledgement</code>)</td></tr><tr><td><strong>Role</strong></td><td>Reagent Executive</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Expected</strong> — the row reads <code>ApprovedQty 6 | ServedQty 4 | Acknowledged Qty 4</code>; acknowledging raises the department to <code>D + 4</code>; the Product Ledger shows the matching <code>In</code> on the department side with the <strong>same batch and expiry</strong> it left the main store with. Across both stores the run has created nothing and destroyed nothing: 4 left, 4 arrived.</p>
+<p>This screen draws no heading either (<code>RM_B_04</code>).</p>
+<hr>
+<h2>Stage 13 — Consumption</h2>
+<h3>RGE-13 — A billed test draws its mapped quantity, exactly once</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Reagent and Test Mapping (<code>/reagent/re-agent-test-mapping</code>) → OPD Investigation Entry → Reagent Consumption (<code>/reagentmanagement/reagent-consumption</code>) → Product Ledger</td></tr><tr><td><strong>Role</strong></td><td>Administrator</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Cross-reference</strong></td><td><code>RGT-CON-01</code> (change request 14), <code>RGW-CON-01</code></td></tr></tbody></table>
+<p><strong>Steps</strong></p>
+<ol><li>Read the mapped quantity <code>m</code> for the subject item against its test, and note the department&#39;s balance (<code>D + 4</code>).</li><li>Bill <strong>one</strong> such test — the diagnostic round trip&#39;s stage 01 raises exactly this kind of bill, and may be used to do it.</li><li>Read Reagent Consumption for that item and date, then Product Ledger.</li></ol>
+<p><strong>Expected</strong> — one <code>Out</code> movement of exactly <code>m</code>, attributed to that test&#39;s voucher, and a department balance of <code>D + 4 − m</code>. The ledger&#39;s <code>Type</code> and <code>Voucher No</code> say which step drew it, which is the question <code>RGT-CON-02</code> asks and which no other screen in the module answers.</p>
+<p><strong>This is the stage change request 14 was raised about.</strong> If the consumption is <code>2m</code>, or appears on both Reagent Consumption and Re-Agent Uses, that is the discrepancy — record both screens&#39; figures side by side, with the ledger as the arbiter.</p>
+<hr>
+<h2>Stage 14 — Back up the chain</h2>
+<h3>RGE-14 — One unit returns, and only counts once it is acknowledged</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Return to Main Store (<code>/reagent/store-return</code>) → Store Return Acknowledgement (<code>/reagent/store-return-acknowledgement</code>)</td></tr><tr><td><strong>Role</strong></td><td>Executive raises, <strong>In-Charge acknowledges</strong></td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr></tbody></table>
+<p><strong>Expected</strong></p>
+<ul><li>Between the return and its acknowledgement, the unit is in neither store&#39;s available stock, or is in exactly one of them — and whichever the build chooses, it chooses consistently and the ledger says so.</li><li>After acknowledgement: main store <code>O + 12</code>, department <code>D + 4 − m − 1</code>.</li><li>The returned unit keeps its <strong>original expiry</strong>. A return that re-dates stock is how expired stock becomes fresh stock on paper.</li></ul>
+<hr>
+<h2>The reconciliation</h2>
+<h3>RGE-REC-01 — The ledger closes where the arithmetic says it should</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Product Ledger vs Current Stock, both stores</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong> — this case is the reason the other fourteen were run</td></tr></tbody></table>
+<p><strong>Expected</strong></p>
+<table class="grid"><thead><tr><th>Store</th><th>Balance</th></tr></thead><tbody><tr><td>Main store</td><td><code>O + 12</code></td></tr><tr><td>Department</td><td><code>D + 4 − m − 1</code></td></tr></tbody></table>
+<p>and the ledger&#39;s movements for the run, in order, read exactly:</p>
+<table class="grid"><thead><tr><th>#</th><th>Type</th><th>Movement</th><th>Store</th></tr></thead><tbody><tr><td>1</td><td>receipt, SRV from stage 07</td><td><code>In</code> 15</td><td>main</td></tr><tr><td>2</td><td>issue, voucher from stage 11</td><td><code>Out</code> 4</td><td>main</td></tr><tr><td>3</td><td>issue acknowledgement, stage 12</td><td><code>In</code> 4</td><td>department</td></tr><tr><td>4</td><td>consumption, stage 13</td><td><code>Out</code> <code>m</code></td><td>department</td></tr><tr><td>5</td><td>store return, stage 14</td><td><code>Out</code> 1</td><td>department</td></tr><tr><td>6</td><td>return acknowledgement, stage 14</td><td><code>In</code> 1</td><td>main</td></tr></tbody></table>
+<p>Six movements, no more. <strong>Every extra row is a finding</strong>, and the voucher number on it says which screen wrote it.</p>
+<h3>RGE-REC-02 — Every voucher in the ledger exists on the screen that created it</h3>
+<table class="pairs"><tbody><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Expected</strong> — each of the six voucher numbers can be found on its own dashboard: the SRV on Stock Receive Dashboard, the issue on Issue Dashboard, the return on its acknowledgement screen. A ledger row whose voucher cannot be found anywhere is a movement with no document behind it.</p>
+<h3>RGE-REC-03 — The run is visible to the people who have to pay for it</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Purchase Order Dashboard, Stock Receive Dashboard</td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr></tbody></table>
+<p><strong>Expected</strong> — the PO shows as received in full at 15 and closes; the receipt carries the supplier invoice and challan numbers typed in stage 07, so the payable can be matched to a document.</p>
+<hr>
+<h2>The negative cases</h2>
+<p>These are run <strong>after</strong> the main journey, against the same documents, because each one asks the app to do something it should refuse — and a refusal leaves nothing behind to clean up.</p>
+<h3>RGE-NEG-01 — The person who raises a document cannot approve it</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Purchase Requisition / Approve Purchase Requisition; Store Indent / Indent Review</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Automation</strong></td><td>Not covered anywhere in the suite today</td></tr></tbody></table>
+<p><strong>Expected</strong> — the Purchase Officer who raised stage 04&#39;s requisition cannot approve it, and the Reagent Executive who raised stage 09&#39;s indent cannot approve that. Separation of duties is the only control standing between a requisition and a payable, and no test currently asserts it. Check by URL as well as by menu — <code>RM_B_12</code> has the Supplier master served to roles whose menu withholds it, so &quot;not on the menu&quot; is not evidence of &quot;not reachable&quot;.</p>
+<h3>RGE-NEG-02 — A batch that expired yesterday is refused at receipt</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Stock Receive</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr><tr><td><strong>Build status</strong></td><td>Related to <code>RM_B_03</code> — expired stock is still counted and still valued downstream</td></tr></tbody></table>
+<p><strong>Expected</strong> — refused at entry. The reporting side does not catch it, so the entry side has to.</p>
+<h3>RGE-NEG-03 — Receiving more than was approved is refused</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Stock Receive</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Steps</strong> — against the order approved for 15, try to receive 20.</p>
+<p><strong>Expected</strong> — refused, naming the approved quantity. Over-receipt is how a payable grows past what anyone authorised.</p>
+<h3>RGE-NEG-04 — The lab cannot acknowledge more than was served</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Issue Acknowledgement</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Steps</strong> — against a served quantity of 4, enter 6.</p>
+<p><strong>Expected</strong> — refused. An acknowledgement above the served quantity creates stock in the department out of nothing, and the ledger will carry it forever.</p>
+<h3>RGE-NEG-05 — A short acknowledgement is a visible discrepancy</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>Issue Acknowledgement → Issue Dashboard → Product Ledger</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Steps</strong> — on a second issue, serve 2 and acknowledge 1.</p>
+<p><strong>Expected</strong> — the missing 1 is reported somewhere a person will see it. A store that has shipped it and a lab that has not received it cannot both be right, and the ledger has to say which.</p>
+<h3>RGE-NEG-06 — A cancelled test does not consume</h3>
+<table class="pairs"><tbody><tr><td><strong>Screens</strong></td><td>billing → Investigation Cancel → Reagent Consumption → Product Ledger</td></tr><tr><td><strong>Priority</strong></td><td><strong>High</strong></td></tr></tbody></table>
+<p><strong>Expected</strong> — no <code>Out</code>, or an <code>Out</code> followed by a matching <code>In</code> naming the cancellation. A cancelled test that still consumes is permanent, invisible drift — the kind that surfaces months later as change request 14 did.</p>
+<h3>RGE-NEG-07 — A draft moves nothing</h3>
+<table class="pairs"><tbody><tr><td><strong>Screen</strong></td><td>Stock Receive — <strong>Save Draft</strong> / <strong>Drafts</strong></td></tr><tr><td><strong>Priority</strong></td><td><span class="sev" style="background:#b54708">Medium</span></td></tr></tbody></table>
+<p><strong>Expected</strong> — a draft appears on no dashboard, creates no ledger movement, and reloads with every field as it was left. Eight drafts were already sitting on this server at the survey; confirm none of them has moved anything.</p>
+<hr>
+<h2>If a stage fails</h2>
+<p>The stages are each other&#39;s setup, exactly as the diagnostic round trip&#39;s are: there is no stock to indent until a receipt has landed, nothing to serve until an indent has been approved. So a failure stops the run at the seam it broke rather than producing fourteen red stages.</p>
+<p><strong>Record, at the point of failure:</strong> the stage number, the route, the role signed in, the document number in hand, both stores&#39; ledger balances, and whatever the screen said. The ledger balance at the break is what lets the run be resumed — or lets the finance side be told exactly how much stock is stranded mid-chain.</p>
+<p><strong>A slow save is not a failed stage.</strong> This server answers a timed-out save with a message ending in an instruction, and the diagnostic suite&#39;s <code>postUntilSaved</code> exists for exactly that — it retries because the message says nothing was saved. On the reagent screens, a save that neither confirms nor clears its grid should be <strong>read again from the next screen before it is retried</strong>: a duplicate requisition is paperwork, but a duplicate <em>receipt</em> is 15 units of stock and a second payable that no one authorised.</p>
+<hr>
+<h2>Automating this</h2>
+<p><strong>This is now written.</strong> <a href="../tests/E2E/reagent-round-trip.spec.ts">tests/E2E/reagent-round-trip.spec.ts</a> runs the fourteen stages, the two reconciliation cases and the separation-of-duties negative in one serial file, stage per <code>test()</code>, on one browser tab, handing the browser between the four accounts as the journey needs them.</p>
+<pre>npm run test:e2e:reagent                          # read-only: baseline, masters, ROL, reconciliation
+REAGENT_E2E_WRITE=1 npm run test:e2e:reagent      # and stages 04, 05, 06, 09 … 12, 14
+REAGENT_E2E_SRV=&lt;srv no&gt; …                        # hands stage 07&#39;s receipt back to be verified
+REAGENT_E2E_CONSUMED=1 …                          # ditto for stage 13&#39;s billed test</pre>
+<p>Nothing commits unless it is asked to. Without <code>REAGENT_E2E_WRITE</code> the write stages skip with a reason and the read-only stages still run, which is a useful run on its own — it is the one that reconciles the ledger against Current Stock. The run&#39;s figures are held in <a href="../test-data/reagent-e2e.json">test-data/reagent-e2e.json</a>, its own file, so this suite never stands on <code>reagent.json</code> or <code>e2e.json</code>.</p>
+<p>Stages 07 and 13 are UAT hand-offs in the spec exactly as they are here: each prints what to type when it is skipped, and each <strong>verifies what the hand did</strong> when the result is handed back. The suite checks the arithmetic; a person takes the decisions that cost money.</p>
+<p>The journey splits cleanly into what can run unattended and what cannot.</p>
+<table class="grid"><thead><tr><th>Stages</th><th>Automatable today</th><th>Why</th></tr></thead><tbody><tr><td>01, 02, 03, 08, REC-01 … REC-03</td><td><strong>Yes</strong></td><td>read-only. Product Ledger needs a new page object — the suite has never opened it (<code>RM_NAV_01</code>)</td></tr><tr><td>09</td><td><strong>Yes, guarded</strong></td><td><code>RM_IND_04</code> already raises an indent behind <code>REAGENT_INDENT</code>; <code>ReagentIndentPage</code> handles the Enter-to-add-line and the typed quantity</td></tr><tr><td>04, 05, 06, 10, 11, 12, 14</td><td>Behind a new flag</td><td>each moves stock or paperwork, and none can be reversed from the UI</td></tr><tr><td>07, 13</td><td><strong>No</strong> — UAT only</td><td>one creates inventory and a payable, the other consumes against a real patient&#39;s bill</td></tr></tbody></table>
+<p>The shape to copy is <a href="../tests/E2E/diagnostic-round-trip.spec.ts">tests/E2E/diagnostic-round-trip.spec.ts</a>: one serial file, one subject item, one browser tab, a stage per <code>test()</code>, the handover held in the module and written to a data file of its own so a single stage can be re-run. <code>test-data/e2e.json</code> does that for the diagnostic journey, and a reagent round trip wants its own file for the same reason, so the two suites never stand on each other&#39;s numbers. The account switches at stages 05, 10 and 14 are the same move stage 06 of the diagnostic round trip already makes for the pathologist.</p>
+<p>The page objects are in place: <a href="../pages/ReagentWorkflowPage.ts">ReagentWorkflowPage</a> covers every queue screen (<code>setDateRange</code>, <code>load</code>, <code>openDocument</code>, <code>commit</code>), <a href="../pages/ReagentIndentPage.ts">ReagentIndentPage</a> covers stage 09, <a href="../pages/ReagentStockDashboardPage.ts">ReagentStockDashboardPage</a> covers the reporting side, and <a href="../pages/ProductLedgerPage.ts">ProductLedgerPage</a> — written for this journey — covers the one screen without which none of the reconciliation above could be asserted by a machine. It is written defensively: the suite had never opened Product Ledger, so its pickers are found by label first and by position second, and a miss is reported as a named control that is absent rather than as a timeout on a screen that is working.</p>
+<hr>
+<h2>Traceability</h2>
+<table class="grid"><thead><tr><th>This file</th><th>Covers / extends</th><th>Known defects it walks into</th></tr></thead><tbody><tr><td>RGE-01, RGE-08, REC-01 … REC-03</td><td><code>RGW-RPT-01</code>, new Product Ledger coverage</td><td><code>RM_NAV_01</code> — the screen is not in <code>REAGENT_ROUTES</code></td></tr><tr><td>RGE-02</td><td><code>RGW-MST-01</code></td><td>—</td></tr><tr><td>RGE-03</td><td><code>RM_STK_04</code>, <code>RGW-PRC-01</code>, <code>RGW-PRC-02</code></td><td>—</td></tr><tr><td>RGE-04</td><td><code>RM_PRC_01</code>, <code>RM_PRC_02</code>, <code>RGW-PRC-03</code>, <code>RGW-PRC-04</code></td><td>Dept list&#39;s <code>Reagent department not found</code></td></tr><tr><td>RGE-05</td><td><code>RM_PRC_03</code>, <code>RGW-PRC-05</code></td><td>—</td></tr><tr><td>RGE-06</td><td><code>RM_PRC_04</code>, <code>RM_PRC_05</code>, <code>RGW-PRC-06</code></td><td><code>RM_B_04</code> — the screen draws no heading</td></tr><tr><td>RGE-07, NEG-02, NEG-03</td><td><code>RM_PRC_06</code>, <code>RM_PRC_07</code>, <code>RGW-PRC-07</code> … <code>RGW-PRC-09</code></td><td><code>RM_B_03</code> — expired stock still counted</td></tr><tr><td>RGE-09</td><td><code>RM_IND_01</code>, <code>RM_IND_03</code>, <code>RM_IND_04</code>, <code>RGW-DST-01</code></td><td><code>RM_B_09</code> — no Add control on the indent</td></tr><tr><td>RGE-10, RGE-11</td><td><code>RM_IND_05</code>, <code>RGW-DST-03</code>, <code>RGW-DST-04</code></td><td>—</td></tr><tr><td>RGE-12, NEG-04, NEG-05</td><td><code>RM_IND_06</code>, <code>RGW-DST-05</code>, <code>RGW-DST-06</code></td><td><code>RM_B_04</code></td></tr><tr><td>RGE-13, NEG-06</td><td><code>RGT-CON-01</code>, <code>RGT-CON-02</code>, <code>RGW-CON-01</code>, <code>RGW-CON-02</code></td><td>change request 14</td></tr><tr><td>RGE-14</td><td><code>RGW-DST-08</code></td><td>—</td></tr><tr><td>NEG-01</td><td><code>RGW-ACC-02</code></td><td><code>RM_B_12</code> — Supplier master reachable by URL</td></tr><tr><td>NEG-07</td><td><code>RGW-PRC-10</code></td><td>—</td></tr></tbody></table>
+<p>Fourteen journey stages, three reconciliation cases, seven negatives — twenty-four in all. Two of them, stages 07 and 13, cannot be automated at any point. Of the other twenty-two, seven are read-only and could run unattended today, and stage 09 already runs behind <code>REAGENT_INDENT</code>.</p>
+</body></html>

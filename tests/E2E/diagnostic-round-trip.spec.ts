@@ -811,6 +811,16 @@ test.describe('Diagnostic round trip, end to end', () => {
 
     const samples = new SampleCollectionPage(page);
     await samples.goto();
+    // Asked before anything is clicked. These three stages are the longest
+    // stretch of clicking in the journey, and a circuit that dropped while
+    // the previous stage was finishing leaves Blazor's own overlay over the
+    // page — invisible to a reader, fatal to a click. Stage 02 spent its
+    // thirty seconds on 2026-12-26 being told, every retry, that
+    // `<div id="components-reconnect-modal"></div> intercepts pointer
+    // events`, and the six stages behind it never ran. Waiting costs nothing
+    // on a healthy page: the element is hidden from the start.
+    await waitForLiveCircuit(page);
+
     await samples.recordSnackbars();
 
     const { from, to } = dateWindow();
@@ -916,6 +926,7 @@ test.describe('Diagnostic round trip, end to end', () => {
 
     const dispatch = new SampleDispatchPage(page);
     await dispatch.goto();
+    await waitForLiveCircuit(page);
     await dispatch.recordSnackbars();
 
     const { from, to } = dateWindow();
@@ -993,6 +1004,7 @@ test.describe('Diagnostic round trip, end to end', () => {
 
     const ack = new SampleAcknowledgementPage(page);
     await ack.goto();
+    await waitForLiveCircuit(page);
     await ack.recordSnackbars();
 
     const { from, to } = dateWindow();

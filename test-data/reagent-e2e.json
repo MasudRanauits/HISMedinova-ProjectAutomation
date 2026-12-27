@@ -1,0 +1,58 @@
+{
+  "_note": "Drives tests/E2E/reagent-round-trip.spec.ts — one brand extension followed from a shortfall on the ROL dashboard to a supplier's delivery, down to a lab bench, through a billed test and back again as a return. The written form of the journey is test-cases/10-reagent-e2e.md, and the stage numbers here are that document's. Kept apart from reagent.json on purpose: that file belongs to tests/Re-agent, whose specs read every screen and write almost nothing. Nothing here is read by them, so the two suites can be run in any order.",
+
+  "_storeNote": "Matched loosely everywhere — 'Dhanmondi' finds 'Dhanmondi Branch Re-agent Store'. 'main' is where the receipt lands and where the indent is raised against; 'department' is the lab that asks for stock and is where consumption is drawn from.",
+  "store": {
+    "main": "Dhanmondi",
+    "department": "Reagent",
+    "priority": "Routine"
+  },
+
+  "_productNote": "The subject item, and the single most important choice in the run. It has to be cheap, stocked in the main store, and mapped to a lab test on /reagent/re-agent-test-mapping — an unmapped item makes stage 13 untestable. 'match' narrows the lookup's candidates: a one-word query offers an analyser reagent and a 500g jar of laboratory salt side by side, and the run should be able to say which it took.",
+  "product": {
+    "query": "sodium",
+    "match": "Sodium"
+  },
+
+  "_supplierNote": "Who the requisition and the order are raised against. Only used by the write stages.",
+  "supplier": {
+    "query": "",
+    "match": ""
+  },
+
+  "_quantityNote": "A cut at every step, on purpose. A round trip where every number is the same number passes even when the app is carrying one figure forward and ignoring the rest; these figures are chosen so any screen quoting the wrong one is visible at a glance. The arithmetic the whole run exists to prove: main store closes at O + received - served + returned, the department at D + acknowledged - consumed - returned.",
+  "quantities": {
+    "requested": 20,
+    "approved": 15,
+    "received": 15,
+    "indented": 10,
+    "indentApproved": 6,
+    "served": 4,
+    "acknowledged": 4,
+    "returned": 1
+  },
+
+  "_receiptNote": "Stage 07 only, and stage 07 is a UAT hand-off: it creates inventory and a payable, so the suite never performs it. 'batchPrefix' is what makes the run's batch findable afterwards — the operator types the prefix and the date. 'expiryMonths' is deliberately long: RM_B_03 has expired stock still counted and still valued, so a short-dated batch would make the reconciliation ambiguous.",
+  "receipt": {
+    "batchPrefix": "QA-E2E",
+    "expiryMonths": 8
+  },
+
+  "_daysBackNote": "How far back each dashboard and ledger window is asked to reach. The journey is run in one sitting, so today alone would nearly do; a week covers a run started before midnight, a UAT hand-off picked up the next morning, and the odd screen that stamps its rows a day behind.",
+  "daysBack": 7,
+
+  "_handoverNote": "Written back by the stages themselves so a single stage can be re-run on its own (--project=e2e --grep '08'). In a full run nothing has to go through this file at all — the stages share a module. The environment variables named beside each one override both.",
+  "handover": {
+    "_openingNote": "Stage 01's baseline. Every later balance is measured against these two.",
+    "openingMain": null,
+    "openingDept": null,
+    "_documentNote": "requisitionNo and purchaseOrderNo are written by stages 04 and 06. srvNo is the one number the suite cannot produce for itself: stage 07 is performed by hand, and the number comes back through REAGENT_E2E_SRV.",
+    "requisitionNo": "",
+    "purchaseOrderNo": "",
+    "srvNo": "",
+    "issueVoucherNo": "",
+    "returnVoucherNo": "",
+    "_mappedNote": "The quantity one billed test draws, read off /reagent/re-agent-test-mapping in stage 13. Null until the mapping has been read.",
+    "mappedQuantity": null
+  }
+}

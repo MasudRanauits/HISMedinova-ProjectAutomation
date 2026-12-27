@@ -10,6 +10,24 @@ export const ADMIN_STORAGE_STATE = 'playwright/.auth/admin.json';
  */
 export const PATHOLOGIST_STORAGE_STATE = 'playwright/.auth/pathologist.json';
 
+/**
+ * The three reagent accounts, each kept in a file of its own.
+ *
+ * The reagent round trip (tests/E2E/reagent-round-trip.spec.ts) hands the
+ * browser between four people — a lab asks, a store approves, a purchase
+ * officer orders, an administrator reconciles — because the module's whole
+ * control structure is that the person who raises a document is not the person
+ * who approves it. Signing out ends the session on the server, so each switch
+ * saves the session for the account it is switching *to*; one file per account
+ * is what keeps a run from leaving a dead cookie behind in somebody else's.
+ *
+ * Nothing produces these ahead of time: there is no setup project for them, and
+ * the round trip writes each one the first time it signs that account in.
+ */
+export const REAGENT_EXECUTIVE_STORAGE_STATE = 'playwright/.auth/reagent-executive.json';
+export const REAGENT_INCHARGE_STORAGE_STATE = 'playwright/.auth/reagent-incharge.json';
+export const REAGENT_PURCHASE_OFFICER_STORAGE_STATE = 'playwright/.auth/reagent-purchase-officer.json';
+
 export const ROUTES = {
   login: '/Account/Login',
   home: '/',

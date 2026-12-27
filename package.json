@@ -12,6 +12,8 @@
     "test:diagnostic": "playwright test tests/diagnostic",
     "test:chain": "playwright test --project=6-labels",
     "test:e2e": "playwright test --project=e2e",
+    "test:e2e:diagnostic": "playwright test --project=e2e tests/E2E/diagnostic-round-trip.spec.ts",
+    "test:e2e:reagent": "playwright test --project=e2e tests/E2E/reagent-round-trip.spec.ts",
     "test:reagent": "playwright test --project=reagent",
     "report": "playwright show-report",
     "bug-report": "node bug-report/generate.js",
